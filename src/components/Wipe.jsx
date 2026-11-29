@@ -15,13 +15,13 @@ const Wipe = forwardRef(function Wipe(_, ref) {
   useImperativeHandle(ref, () => ({
     async cover() {
       svg.current.style.display = 'block';
-      await tween(1000, (k) => {
+      await tween(600, (k) => {
         paths.current.forEach((p, i) => p.setAttribute('stroke-dashoffset', (1 - clamp(k * 1.6 - i * 0.2, 0, 1)).toFixed(3)));
       }, (k) => k);
     },
     async uncover() {
       const s = svg.current;
-      await tween(650, (k) => { s.style.opacity = (1 - k).toFixed(2); });
+      await tween(400, (k) => { s.style.opacity = (1 - k).toFixed(2); });
       s.style.display = 'none';
       s.style.opacity = '1';
       paths.current.forEach((p) => p.setAttribute('stroke-dashoffset', '1'));
