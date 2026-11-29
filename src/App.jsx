@@ -29,7 +29,6 @@ export default function App() {
 
   useEffect(() => {
     document.body.classList.toggle('on-page', pageIdx >= 0);
-    document.body.classList.toggle('gbmode', section?.id === 'guestbook');
   }, [pageIdx, section]);
 
   const cover = useCallback(() => wipe.current.cover(), []);
@@ -73,6 +72,7 @@ export default function App() {
       if (e.target.closest?.('input,textarea') || scare) return;
       if (e.key === 'Escape') { goHome(); return; }
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        if (e.target.closest?.('.stk')) return; // arrow keys nudge a focused sticker on the me page
         e.preventDefault();
         const d = e.key === 'ArrowRight' ? 1 : -1;
         if (pageIdx >= 0) switchPage(clamp(pageIdx + d, 0, VISIBLE.length - 1));
@@ -91,7 +91,7 @@ export default function App() {
   return (
     <>
       <SvgDefs />
-      <Header current={pageIdx} onHome={goHome} onPick={goPage} />
+      <Header current={pageIdx} full={!!section?.full} onHome={goHome} onPick={goPage} />
       <Machine ref={machine} onPage={pageIdx >= 0} gold={gold} cover={cover} uncover={uncover} openPage={openPage}
         onGold={() => setScare(true)} />
       <PageShell section={section} show={show} onBack={goHome}>
