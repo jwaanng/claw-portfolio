@@ -188,6 +188,25 @@ body.on-page .bar{background:linear-gradient(var(--paper) 72%,rgba(251,244,230,0
   .page.gb .err{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 128px)}
 }
 @media (max-width:760px){.page.gb .hanger{display:none}}
+/* "cities" on the me page opens a collage of places Jessie has been */
+.ab-link{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer}
+.ab-link:hover{color:var(--tomato);text-decoration-style:wavy}
+.cities{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto;display:none}
+.cities[open]{display:grid;place-items:center}
+.cities:focus{outline:none}
+.cities::backdrop{background:rgba(251,244,230,.82);backdrop-filter:blur(3px)}
+.cities-board{position:relative;width:min(962px,94vw);aspect-ratio:962/626;container-type:inline-size;margin:24px;animation:citiesIn .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes citiesIn{from{transform:scale(.9) translateY(20px);opacity:0}}
+.cz{position:absolute;display:block;margin:0;box-sizing:border-box;transform:rotate(var(--r,0deg));transition:transform .22s cubic-bezier(.3,1.6,.5,1),filter .22s;user-select:none;-webkit-user-drag:none}
+img.cz{object-fit:cover}
+.cz:not(.cpaper):hover{transform:rotate(var(--r,0deg)) scale(1.08);z-index:50;filter:drop-shadow(0 10px 14px rgba(74,44,31,.25))}
+.cpaper{filter:drop-shadow(0 6px 16px rgba(74,44,31,.18))}
+.carrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.carrows path{fill:none;stroke:var(--brick);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:url(#cbox)}
+.ctext{white-space:pre;font-weight:700;font-size:max(1.66cqw,7px);line-height:1.3;color:var(--brick);transform-origin:left center}
+.cities-note{position:absolute;left:0;right:0;top:92.5%;margin:0;text-align:center;font-size:max(1.15cqw,9px);color:#a8876f;letter-spacing:.01em;pointer-events:none}
+.cities-x{position:absolute;top:max(2%,-6px);right:1%;z-index:60;width:40px;height:40px;border:2.5px solid var(--ink);border-radius:50%;background:var(--cream);font-size:24px;line-height:1;color:var(--ink);display:grid;place-items:center;padding:0 0 3px}
+.cities-x:hover{background:var(--tomato-soft)}
 /* coming soon pages: the menu bar, then Jessie's lettering in the middle */
 .page.soon .page-in{width:100%;height:auto;min-height:100%;padding:0;display:flex}
 .page.soon .plabel,.page.soon .hanger{display:none}

@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { makeDraggable } from '../lib/stickers';
+import CitiesPopup from '../components/CitiesPopup';
 
 const A = '/assets/about_me_assets/';
 // The collage, laid out on a 400 x 460 board in the same spots as the mockup (x, y, width in px).
@@ -21,6 +22,9 @@ const at = ({ x, y, w }) => ({ left: (x / W) * 100 + '%', top: (y / H) * 100 + '
 
 export default function About() {
   const board = useRef(null);
+  const [cities, setCities] = useState(false);
+  const citiesBtn = useRef(null);
+  const closeCities = () => { setCities(false); citiesBtn.current?.focus({ preventScroll: true }); };
   useEffect(() => makeDraggable(board.current), []);
 
   return (
@@ -36,10 +40,11 @@ export default function About() {
       <div className="ab-text">
         <h3 className="ab-hi"><img src={A + 'hi-im-jessie.png'} alt="hi! i'm jessie" width="359" height="109" /></h3>
         <p>i’m a student at the university of toronto who is passionate about building things at the intersection of technology, human, and art!</p>
-        <p>i love exploring new cities, discovering good food, playing badminton, and finding inspiration in the little things along the way.</p>
+        <p>i love exploring new <button type="button" className="ab-link" ref={citiesBtn} onClick={() => setCities(true)} aria-haspopup="dialog">cities</button>, discovering good food, playing badminton, and finding inspiration in the little things along the way.</p>
         <p>a motto i live by is, “everyone knows something you don’t”</p>
       </div>
       <p className="ab-hint">hint: drag the stickers around!</p>
+      <CitiesPopup open={cities} onClose={closeCities} />
     </div>
   );
 }
