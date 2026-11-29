@@ -16,7 +16,7 @@ export const capArtString = (cap) =>
 const heldSvg = (cap, rot) => '<g transform="translate(0,' + HOLD + ') rotate(' + rot + ')">' + capArtString(cap) + '</g>';
 
 /**
- * el: DOM nodes { clawG, pl, pr, str, trolley, burst, bubble, held, caps:[{g, body, tag, tw, spark}] }
+ * el: DOM nodes { clawG, pl, pr, str, trolley, burst, held, caps:[{g, body, tag, tw, spark}] }
  * defs: [{id, cap}] one per capsule in the machine
  * cb: { cover(), uncover(), openPage(i), onGold() }
  */
@@ -32,8 +32,6 @@ export function createClaw(el, defs, cb) {
       el.burst.setAttribute('transform', 'translate(' + x + ',' + y + ') scale(' + (0.6 + k * 0.7) + ')');
     }, easeOut);
   }
-  const showBubble = () => el.bubble.setAttribute('opacity', '1');
-  const hideBubble = () => tween(250, (k) => el.bubble.setAttribute('opacity', (1 - k).toFixed(2)));
 
   async function emptyGrab() {
     s.busy = true;
@@ -54,27 +52,25 @@ export function createClaw(el, defs, cb) {
     el.held.innerHTML = heldSvg(c.cap, c.rot);
     await sleep(110);
   }
-  // little "your turn!" demo when the page loads
+  // little demo when the page loads: the claw lifts a capsule and puts it back
   async function demo(i) {
     if (s.busy || s.onPage) return;
     s.busy = true; s.demoing = true;
     await pickUp(i);
     const c = caps[i];
     await tween(560, (k) => { claw.y = lerp(c.hy - HOLD, c.hy - 170, k); }, easeOut);
-    showBubble();
     await sleep(1000);
     await tween(480, (k) => { claw.y = lerp(c.hy - 170, c.hy - HOLD, k); });
     await tween(160, (k) => { claw.open = lerp(0, 1, k); });
     s.held = -1; el.held.innerHTML = ''; c.vis = true;
     await tween(420, (k) => { claw.y = lerp(c.hy - HOLD, REST, k); });
     s.busy = false; s.demoing = false;
-    setTimeout(() => { if (!s.busy) hideBubble(); }, reduce ? 1 : 2400);
   }
   async function grab(i) {
     if (s.onPage || (s.busy && !s.demoing)) return;
     if (s.demoing) await new Promise((r) => { const w = () => (s.demoing ? requestAnimationFrame(w) : r()); w(); });
     if (s.busy) return;
-    s.busy = true; s.sel = i; hideBubble();
+    s.busy = true; s.sel = i;
     if (caps[i].id === 'gold') {
       await pickUp(i);
       el.caps[i].spark?.remove();
@@ -144,7 +140,6 @@ export function createClaw(el, defs, cb) {
     el.pr.setAttribute('transform', 'rotate(' + pa + ' 47 -2)');
     el.str.setAttribute('x1', claw.x.toFixed(1)); el.str.setAttribute('x2', claw.x.toFixed(1)); el.str.setAttribute('y2', (claw.y - 12).toFixed(1));
     el.trolley.setAttribute('transform', 'translate(' + claw.x.toFixed(1) + ',' + (RAIL - 36) + ') scale(' + CS + ')');
-    if (el.bubble.getAttribute('opacity') !== '0') el.bubble.setAttribute('transform', 'translate(' + claw.x.toFixed(1) + ',' + (claw.y - 30).toFixed(1) + ')');
     const active = s.hover >= 0 ? s.hover : s.kbd ? s.sel : -1;
     caps.forEach((c, i) => {
       const n = el.caps[i];
@@ -168,7 +163,6 @@ export function createClaw(el, defs, cb) {
     caps,
     grab,
     emptyGrab,
-    hideBubble,
     resetForHome,
     popBack,
     switchHeld,

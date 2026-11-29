@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import CapArt from './CapArt';
+import Sparkles from './Sparkles';
 import { ProngL, ProngR, Hub, Trolley } from './ClawParts';
 import { createClaw, CR, RAIL, CS, OUT, TAGY } from '../lib/claw';
 import { createTomato, onFace, onDome } from '../lib/tomato';
@@ -13,7 +14,7 @@ const MACHINE = 'translate(285,14) scale(.6)';
 const onMachine = (q) => q.x > 8 && q.x < 722 && q.y > -4 && q.y < 1096;
 const inGlass = (q) => q.x > 126 && q.x < 582 && q.y > 282 && q.y < 676;
 const onCoin = (q) => q.x > 76 && q.x < 312 && q.y > 852 && q.y < 1040; // the little door on the front
-const viewBoxFor = () => (innerWidth / innerHeight < 0.85 ? '164 -200 680 1000' : '-330 -330 1670 1160');
+const viewBoxFor = () => (innerWidth / innerHeight < 0.85 ? '164 -200 680 1000' : '-330 -220 1670 1160');
 
 const BURST = Array.from({ length: 9 }, (_, i) => {
   const a = (i / 9) * Math.PI * 2;
@@ -54,7 +55,7 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
 
   useEffect(() => {
     const claw = createClaw(
-      { clawG: r.claw, pl: r.pl, pr: r.pr, str: r.str, trolley: r.trolley, burst: r.burst, bubble: r.bubble, held: r.held, caps },
+      { clawG: r.claw, pl: r.pl, pr: r.pr, str: r.str, trolley: r.trolley, burst: r.burst, held: r.held, caps },
       defs,
       { cover: () => live.cover(), uncover: () => live.uncover(), openPage: (i) => live.openPage(i), onGold: () => { live.onGold(); eng.tomato?.say('you found the golden one!!', 3200); } }
     );
@@ -75,7 +76,7 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
     };
     async function insertCoin() {
       if (claw.state.busy || live.onPage || coinBusy.current) return;
-      coinBusy.current = true; claw.state.busy = true; claw.hideBubble();
+      coinBusy.current = true; claw.state.busy = true;
       const pt = scene.createSVGPoint();
       pt.x = 190; pt.y = 900;
       const at = pt.matrixTransform(r.machine.getScreenCTM());
@@ -110,7 +111,6 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
       scene.classList.toggle('claw-cursor', inside && e.pointerType === 'mouse');
       scene.classList.toggle('pen', !onMachine(q));
       s.hover = claw.hitCapsule(q, CR + 14);
-      if (!s.demoing && r.bubble.getAttribute('opacity') !== '0') claw.hideBubble();
     };
     const leave = () => { claw.state.ptr = null; claw.state.hover = -1; tomato.hover(false); };
     const click = (e) => {
@@ -164,9 +164,13 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
           aria-label="A drawing of a tomato-shaped claw machine full of capsules. Each capsule opens a page.">
           <defs>
             <clipPath id="glassClip"><rect x="126" y="282" width="456" height="392" /></clipPath>
+            <filter id="shadowBlur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="7" /></filter>
           </defs>
+          <Sparkles />
           <g ref={(n) => (r.machine = n)} transform={MACHINE}>
-            <ellipse cx="365" cy="1086" rx="350" ry="18" fill={INK} opacity=".14" />
+            {/* shadow under the machine: a wide soft one plus a darker one right under the base */}
+            <ellipse cx="365" cy="1090" rx="385" ry="30" fill={INK} opacity=".18" filter="url(#shadowBlur)" />
+            <ellipse cx="365" cy="1086" rx="330" ry="17" fill={INK} opacity=".4" filter="url(#shadowBlur)" />
             <rect x="128" y="284" width="452" height="390" fill="#fff" opacity=".55" />
             <image href="/assets/machine.webp" x="0" y="0" width="730" height="1100" />
             <image ref={(n) => (r.face = n)} href="/assets/face-angry.png" x="235" y="120" width="120" height="79" opacity="0" />
@@ -203,10 +207,6 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
                 <g ref={(n) => (r.burst = n)} opacity="0">
                   {BURST.map((b, i) => <path key={i} d={b.d} stroke={b.c} strokeWidth="7" strokeLinecap="round" />)}
                 </g>
-                <g ref={(n) => (r.bubble = n)} opacity="0">
-                  <path d="M-130 -46 Q-134 -90 -84 -92 L94 -94 Q138 -92 134 -52 Q136 -12 90 -12 L16 -12 L0 12 L-10 -12 L-86 -10 Q-132 -8 -130 -46Z" fill="#FFF8EC" stroke={OUT} strokeWidth="4.5" strokeLinejoin="round" />
-                  <text x="0" y="-42" textAnchor="middle" fontFamily="Be Vietnam Pro, sans-serif" fontWeight="700" fontSize="30" fill="#E24B3B">your turn!</text>
-                </g>
               </g>
             </g>
           </g>
@@ -234,6 +234,8 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
         </ul>
       </div>
       <div className="tsay" ref={(n) => (r.say = n)} role="status" aria-live="polite" />
+      {/* keyboard hint; hidden on touch screens, where there are no arrow keys */}
+      <p className="khint" aria-hidden="true">hint: <kbd>←</kbd> <kbd>→</kbd> to pick a capsule, <kbd>enter</kbd> to grab it</p>
       <div className="dbar">
         <span className="sr-only">Drag outside the machine to doodle.</span>
         <button type="button" hidden={!hasMine} onClick={() => eng.doodles?.undo()}>undo</button>
