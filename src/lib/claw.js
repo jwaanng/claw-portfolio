@@ -23,7 +23,7 @@ const heldSvg = (cap, rot) => '<g transform="translate(0,' + HOLD + ') rotate(' 
 export function createClaw(el, defs, cb) {
   const claw = { x: 350, y: REST, open: 0.6, sw: 0 };
   const caps = defs.map((d, i) => ({ ...d, hx: CAPX[i], hy: CAPY[i], rot: ROT[i], w: 0, lw: 0, sc: 1, vis: true }));
-  const s = { busy: false, onPage: false, held: -1, sel: -1, hover: -1, demoing: false, kbd: false, ptr: null };
+  const s = { busy: false, onPage: false, held: -1, sel: -1, hover: -1, kbd: false, ptr: null };
   let raf = 0, vx = 0, lastX = claw.x;
 
   function burst(x, y) {
@@ -52,24 +52,8 @@ export function createClaw(el, defs, cb) {
     el.held.innerHTML = heldSvg(c.cap, c.rot);
     await sleep(110);
   }
-  // little demo when the page loads: the claw lifts a capsule and puts it back
-  async function demo(i) {
-    if (s.busy || s.onPage) return;
-    s.busy = true; s.demoing = true;
-    await pickUp(i);
-    const c = caps[i];
-    await tween(560, (k) => { claw.y = lerp(c.hy - HOLD, c.hy - 170, k); }, easeOut);
-    await sleep(1000);
-    await tween(480, (k) => { claw.y = lerp(c.hy - 170, c.hy - HOLD, k); });
-    await tween(160, (k) => { claw.open = lerp(0, 1, k); });
-    s.held = -1; el.held.innerHTML = ''; c.vis = true;
-    await tween(420, (k) => { claw.y = lerp(c.hy - HOLD, REST, k); });
-    s.busy = false; s.demoing = false;
-  }
   async function grab(i) {
-    if (s.onPage || (s.busy && !s.demoing)) return;
-    if (s.demoing) await new Promise((r) => { const w = () => (s.demoing ? requestAnimationFrame(w) : r()); w(); });
-    if (s.busy) return;
+    if (s.onPage || s.busy) return;
     s.busy = true; s.sel = i;
     if (caps[i].id === 'gold') {
       await pickUp(i);
@@ -156,7 +140,6 @@ export function createClaw(el, defs, cb) {
     });
   }
   raf = requestAnimationFrame(loop);
-  const demoTimer = setTimeout(() => { if (!s.busy && !s.onPage) demo(1); }, reduce ? 1 : 1200);
 
   return {
     state: s,
@@ -167,6 +150,6 @@ export function createClaw(el, defs, cb) {
     popBack,
     switchHeld,
     hitCapsule,
-    destroy() { cancelAnimationFrame(raf); clearTimeout(demoTimer); },
+    destroy() { cancelAnimationFrame(raf); },
   };
 }
