@@ -58,5 +58,7 @@ grant insert on public.guestbook to authenticated;
 grant select, insert on public.letters to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 
+-- Rate limits, column rules and server-set times live in rate_limits.sql: run it after this file.
+
 -- Live updates for the wall and the guest book.
 alter publication supabase_realtime add table public.doodles, public.guestbook;

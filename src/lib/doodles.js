@@ -3,6 +3,8 @@
 import { shared, getUser, loadDoodles, watchDoodles, saveDoodles } from './store';
 
 const COL = '#4A2C1F', W = 7, MAXPTS = 1500, MAXSTROKES = 250, LOCAL_KEY = 'jw-my-doodles';
+// saves are batched: at most one every SAVE_GAP ms, so fast scribbling doesn't flood the database
+const SAVE_GAP = 1500;
 
 // strokes from other people are untrusted: keep only well-formed number lists
 function clean(raw) {
@@ -22,6 +24,7 @@ export function createDoodles(el, cb) {
   const ctx = cv.getContext('2d');
   let dpr = 1, mine = [], others = new Map(), cur = null, drawing = false, justDrew = false, last = null, pat = null;
   let uid = null, canSave = false, timer = 0, writing = false, dirty = false, ready = false, lastTotal = 0, lastParty = 0, stop = null, gone = false;
+  let lastSave = 0, retries = 0;
 
   // waxy grain: speckled alpha in the crayon colour, pinned to the screen like paper tooth
   const grain = document.createElement('canvas');
@@ -108,16 +111,21 @@ export function createDoodles(el, cb) {
       return;
     }
     clearTimeout(timer);
-    timer = setTimeout(save, 600);
+    timer = setTimeout(save, Math.max(600, SAVE_GAP - (performance.now() - lastSave)));
   }
   async function save() {
     if (writing) { dirty = true; return; }
-    writing = true; dirty = false;
+    writing = true; dirty = false; lastSave = performance.now();
     while (JSON.stringify(mine).length > 190000 && mine.length > 1) mine.shift();
-    try { await saveDoodles(uid, mine); }
-    catch (e) { cb.status('couldn\'t save that doodle'); console.warn(e.message); }
+    try { await saveDoodles(uid, mine); retries = 0; }
+    catch (e) {
+      console.warn(e.message);
+      // the database asked us to slow down: try again a little later, a few times at most
+      if (/slow down|busy/i.test(e.message) && retries < 3 && !gone) { retries++; writing = false; clearTimeout(timer); timer = setTimeout(save, 2500 * retries); return; }
+      cb.status('couldn\'t save that doodle');
+    }
     writing = false;
-    if (dirty) save();
+    if (dirty) queueSave();
   }
 
   async function connect() {
@@ -135,7 +143,8 @@ export function createDoodles(el, cb) {
       if (gone) return;
       rows.forEach((r) => { if (r.owner === uid) mine = clean(r.strokes).concat(mine); else others.set(r.owner, clean(r.strokes)); });
       cb.hasMine(mine.length > 0);
-      const n = others.size;
+      // only count people whose wall still has something on it
+      const n = [...others.values()].filter((l) => l.length).length;
       cb.status(n ? n + (n === 1 ? ' other person has' : ' other people have') + ' doodled here' : '');
     } catch (e) { cb.status('shared doodles can\'t load right now'); console.warn(e.message); }
     ready = true; lastTotal = total(); redraw();

@@ -170,9 +170,11 @@ body.on-page .bar{background:linear-gradient(var(--paper) 72%,rgba(251,244,230,0
 .page.full .ptitle{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;margin:0}
 .page.full .ptitle .ch{transform:none}
 .page.gb .pbody{position:absolute;inset:0}
-.page.gb .meadow{position:absolute;left:max(24px,4vw);right:max(24px,4vw);top:calc(env(safe-area-inset-top,0px) + 80px);bottom:max(24px,env(safe-area-inset-bottom,0px));height:auto;margin:0}
+.page.gb .meadow{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 80px);bottom:max(24px,env(safe-area-inset-bottom,0px));height:auto;margin:0}
 .page.gb .meadow::before{display:none}
-.page.gb .meadow canvas{inset:0;width:100%;height:100%}
+.page.gb .meadow canvas{inset:0;width:100%;height:100%;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 9%,#000 94%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 9%,#000 94%,transparent);mask-composite:intersect}
 .page.gb .gbform{position:absolute;z-index:2;left:50%;bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 40px);transform:translateX(-50%);width:min(520px,calc(100% - 80px));flex-wrap:nowrap;gap:8px}
 .page.gb .gbform input{font-size:14px;padding:9px 16px;background:#FBF4E6;box-shadow:inset 0 0 0 1.5px #dcc3aa}
 .page.gb .gbform input:focus{box-shadow:inset 0 0 0 1.5px var(--brick)}
@@ -182,7 +184,7 @@ body.on-page .bar{background:linear-gradient(var(--paper) 72%,rgba(251,244,230,0
 .page.gb .err{position:absolute;z-index:2;left:0;right:0;text-align:center;bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 88px);margin:0;font-size:14px;min-height:0}
 .page.gb .gbst{position:absolute;z-index:2;left:0;right:0;text-align:center;bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 14px);margin:0;font-size:12px}
 @media (max-width:760px){
-  .page.gb .meadow{left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 96px);bottom:12px}
+  .page.gb .meadow{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 96px);bottom:12px}
   .page.gb .gbform{flex-wrap:wrap;width:calc(100% - 32px);bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 36px)}
   .page.gb .gbform .fld.grow{flex-basis:100%}
   .page.gb .err{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 128px)}

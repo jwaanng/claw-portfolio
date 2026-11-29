@@ -61,10 +61,16 @@ export default function App() {
     busy.current = false;
   }, [pageIdx, openPage]);
 
-  const goPage = useCallback((i) => {
-    if (pageIdx >= 0) switchPage(i);
-    else machine.current.grab(i);
-  }, [pageIdx, switchPage]);
+  // menu clicks skip the claw: just the crayon wipe straight to the page
+  const goPage = useCallback(async (i) => {
+    if (pageIdx >= 0) { switchPage(i); return; }
+    if (busy.current || machine.current?.busy()) return;
+    busy.current = true;
+    await cover();
+    openPage(i);
+    await uncover();
+    busy.current = false;
+  }, [pageIdx, switchPage, cover, uncover, openPage]);
 
   useEffect(() => {
     const onKey = (e) => {

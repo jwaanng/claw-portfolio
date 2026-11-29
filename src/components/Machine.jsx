@@ -164,6 +164,12 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
           aria-label="A drawing of a tomato-shaped claw machine full of capsules. Each capsule opens a page.">
           <defs>
             <clipPath id="glassClip"><rect x="126" y="282" width="456" height="392" /></clipPath>
+            {/* soft paper patch behind the tagline, so doodles on the wall can't cover it */}
+            <radialGradient id="tagPaper">
+              <stop offset="0" stopColor="#FBF4E6" stopOpacity="1" />
+              <stop offset=".62" stopColor="#FBF4E6" stopOpacity=".96" />
+              <stop offset="1" stopColor="#FBF4E6" stopOpacity="0" />
+            </radialGradient>
             <filter id="shadowBlur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="7" /></filter>
           </defs>
           <Sparkles />
@@ -174,6 +180,7 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
             <rect x="128" y="284" width="452" height="390" fill="#fff" opacity=".55" />
             <image href="/assets/machine.webp" x="0" y="0" width="730" height="1100" />
             <image ref={(n) => (r.face = n)} href="/assets/face-angry.png" x="235" y="120" width="120" height="79" opacity="0" />
+            <ellipse cx="365" cy="1157" rx="330" ry="62" fill="url(#tagPaper)" />
             <text x="365" y="1170" textAnchor="middle" fontFamily="Be Vietnam Pro, sans-serif" fontSize="38" fill="#C8473A" aria-hidden="true">
               i like to make things fun :&gt;
             </text>

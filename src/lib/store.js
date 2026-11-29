@@ -45,10 +45,11 @@ export function watchDoodles(onChange) {
     .subscribe();
   return () => supabase.removeChannel(ch);
 }
+// updated_at is set by the database (see supabase/rate_limits.sql), not by the visitor
 export async function saveDoodles(owner, strokes) {
   const { error } = await supabase
     .from('doodles')
-    .upsert({ owner, strokes, updated_at: new Date().toISOString() });
+    .upsert({ owner, strokes });
   if (error) throw error;
 }
 

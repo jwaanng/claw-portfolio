@@ -114,7 +114,9 @@ export default function Guestbook() {
         notes.current.delete(key);
         push();
         console.warn(e.message);
-        setErr(/row-level security/i.test(e.message) ? "you've left lots of notes today! come back tomorrow" : "couldn't send that one. try again?");
+        setErr(/row-level security/i.test(e.message) ? "you've left lots of notes today! come back tomorrow"
+          : /busy/i.test(e.message) ? 'the meadow is a little crowded right now. try again in a few minutes'
+          : "couldn't send that one. try again?");
       }
     } else {
       const key = 'local:' + entry.t;
