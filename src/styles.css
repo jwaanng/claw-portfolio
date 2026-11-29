@@ -19,6 +19,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   padding:calc(env(safe-area-inset-top,0px) + 30px) max(44px,env(safe-area-inset-right,0px)) 8px max(44px,env(safe-area-inset-left,0px));pointer-events:none}
 .bar>*{pointer-events:auto}
 .logo{background:none;border:0;padding:0;font-weight:700;font-size:21px;color:var(--brick);letter-spacing:-.01em}
+/* no dashed box on the logo; keyboard users get a soft wavy underline instead */
+.logo:focus-visible{outline:none;text-decoration:underline wavy var(--tomato);text-decoration-thickness:1.5px;text-underline-offset:5px}
 .bar nav{display:flex;gap:4px 30px;flex-wrap:wrap;justify-content:flex-end}
 .bar nav button{background:none;border:0;padding:2px 2px 6px;font-size:19px;font-weight:600;color:var(--brick);position:relative}
 .bar nav button[aria-current="page"]::after,.bar nav button:hover::after{content:"";position:absolute;left:-2px;right:-2px;bottom:0;height:8px;
