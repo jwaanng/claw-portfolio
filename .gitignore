@@ -6,3 +6,7 @@ dist
 
 # notes for Claude, kept local only
 CLAUDE.md
+
+# kept local only (database setup and editor settings)
+supabase/
+.claude/
