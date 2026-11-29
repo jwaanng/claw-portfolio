@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import SvgDefs from './components/SvgDefs';
+import Header from './components/Header';
+import Machine from './components/Machine';
+import PageShell from './components/PageShell';
+import Wipe from './components/Wipe';
+import ScareModal from './components/ScareModal';
+import About from './pages/About';
+import Projects from './pages/Projects';
+import Guestbook from './pages/Guestbook';
+import Letters from './pages/Letters';
+import Making from './pages/Making';
+import { SECTIONS, VISIBLE } from './data/sections';
+import { sleep, clamp } from './lib/anim';
+
+const PAGES = { about: About, projects: Projects, guestbook: Guestbook, letters: Letters, making: Making };
+
+export default function App() {
+  // about 1 visit in 20 a golden capsule shows up (add #golden to the address to force it)
+  const [gold] = useState(() => Math.random() < 0.05 || location.hash === '#golden');
+  const [pageIdx, setPageIdx] = useState(-1);
+  const [show, setShow] = useState(false);
+  const [scare, setScare] = useState(false);
+  const machine = useRef(null);
+  const wipe = useRef(null);
+  const busy = useRef(false);
+  const section = pageIdx >= 0 ? SECTIONS[pageIdx] : null;
+  const Page = section ? PAGES[section.id] : null;
+
+  useEffect(() => {
+    document.body.classList.toggle('on-page', pageIdx >= 0);
+    document.body.classList.toggle('gbmode', section?.id === 'guestbook');
+  }, [pageIdx, section]);
+
+  const cover = useCallback(() => wipe.current.cover(), []);
+  const uncover = useCallback(() => wipe.current.uncover(), []);
+  // show the page, then add "show" a frame later so the title letters bounce in
+  const openPage = useCallback((i) => {
+    setShow(false);
+    setPageIdx(i);
+    requestAnimationFrame(() => requestAnimationFrame(() => setShow(true)));
+  }, []);
+
+  const goHome = useCallback(async () => {
+    if (busy.current || pageIdx < 0 || machine.current?.busy()) return;
+    busy.current = true;
+    await cover();
+    setShow(false);
+    setPageIdx(-1);
+    const c = machine.current.resetForHome();
+    await uncover();
+    await machine.current.popBack(c);
+    busy.current = false;
+  }, [pageIdx, cover, uncover]);
+
+  const switchPage = useCallback(async (i) => {
+    if (busy.current || i === pageIdx) return;
+    busy.current = true;
+    setShow(false);
+    await sleep(220);
+    machine.current.switchHeld(i);
+    openPage(i);
+    busy.current = false;
+  }, [pageIdx, openPage]);
+
+  const goPage = useCallback((i) => {
+    if (pageIdx >= 0) switchPage(i);
+    else machine.current.grab(i);
+  }, [pageIdx, switchPage]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target.closest?.('input,textarea') || scare) return;
+      if (e.key === 'Escape') { goHome(); return; }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const d = e.key === 'ArrowRight' ? 1 : -1;
+        if (pageIdx >= 0) switchPage(clamp(pageIdx + d, 0, VISIBLE.length - 1));
+        else machine.current.arrow(d);
+        return;
+      }
+      if ((e.key === ' ' || e.key === 'Enter') && pageIdx < 0 && !e.target.closest?.('button,a')) {
+        e.preventDefault();
+        machine.current.enter();
+      }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [pageIdx, scare, goHome, switchPage]);
+
+  return (
+    <>
+      <SvgDefs />
+      <Header current={pageIdx} onHome={goHome} onPick={goPage} />
+      <Machine ref={machine} onPage={pageIdx >= 0} gold={gold} cover={cover} uncover={uncover} openPage={openPage}
+        onGold={() => setScare(true)} />
+      <PageShell section={section} show={show} onBack={goHome}>
+        {Page && <Page key={section.id} />}
+      </PageShell>
+      <Wipe ref={wipe} />
+      <ScareModal open={scare} onClose={() => setScare(false)} />
+    </>
+  );
+}
