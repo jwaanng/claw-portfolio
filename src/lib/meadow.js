@@ -125,6 +125,19 @@ export function createMeadow(el) {
       }
     }
     ctx.restore();
+    // the sender's name floats above the head (hidden while this creature's speech bubble is showing)
+    if (c !== (hover || pin)) {
+      const fs = Math.round(12 * Math.min(1.15, big)), tx = (c.x + c.jx) * dpr, ty = (c.box.t - bob * s - 7) * dpr;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, Math.max(0, c.pop));
+      ctx.font = '600 ' + fs * dpr + 'px "Be Vietnam Pro",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(251,244,230,.92)';
+      ctx.strokeText(c.e.n, tx, ty);
+      ctx.fillStyle = '#C8473A';
+      ctx.fillText(c.e.n, tx, ty);
+      ctx.restore();
+    }
   }
 
   /* --- bumping: two walkers that meet either fall in love or argue --- */
