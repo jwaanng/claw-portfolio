@@ -188,6 +188,13 @@ body.on-page .bar{background:linear-gradient(var(--paper) 72%,rgba(251,244,230,0
   .page.gb .err{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 128px)}
 }
 @media (max-width:760px){.page.gb .hanger{display:none}}
+/* coming soon pages: the menu bar, then Jessie's lettering in the middle */
+.page.soon .page-in{width:100%;height:auto;min-height:100%;padding:0;display:flex}
+.page.soon .plabel,.page.soon .hanger{display:none}
+.page.soon .ptitle{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;margin:0}
+.page.soon .pbody{flex:1;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 90px) 24px 60px}
+.soon-img{width:min(440px,72vw);height:auto;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.soon-img:hover{transform:scale(1.08) rotate(-1.5deg)}
 /* me: a collage you can rearrange, with the intro on the right */
 .page.ab .page-in{height:auto;min-height:100%;display:flex;position:relative}
 .page.ab .pbody{flex:1;display:flex;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 80px) max(24px,5vw) 60px}

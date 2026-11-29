@@ -1,8 +1,8 @@
 // The guest book meadow: every note is one of Jessie's creatures, walking around on a canvas.
 import { reduce } from './anim';
-import { META, HIP, COLS } from '../data/creatures';
+import { META, HIP, COLS, MAX_CREATURES } from '../data/creatures';
 
-const SC = 0.25, ONSCREEN = 40;
+const SC = 0.25, ONSCREEN = MAX_CREATURES;
 
 /* --- sprites: her line art on top, a colour poured into the fill mask underneath --- */
 const imgs = [];

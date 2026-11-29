@@ -7,6 +7,8 @@ export default function PageShell({ section, show, onBack, children }) {
   const backBtn = useRef(null);
   const gb = section?.id === 'guestbook';
   const full = !!section?.full;
+  const soon = !!section?.soon; // just the centered "coming soon...", no title, back button or claw
+  const plain = full || soon;
   // full pages show their short label in the corner instead of the big bouncy title
   const heading = full ? section.label : section?.title;
 
@@ -15,7 +17,7 @@ export default function PageShell({ section, show, onBack, children }) {
 
   let n = 0;
   return (
-    <section ref={page} className={'page' + (section ? ' on' : '') + (show ? ' show' : '') + (full ? ' full' : '') + (gb ? ' gb' : '') + (section?.id === 'about' ? ' ab' : '')}
+    <section ref={page} className={'page' + (section ? ' on' : '') + (show ? ' show' : '') + (full ? ' full' : '') + (soon ? ' soon' : '') + (gb ? ' gb' : '') + (section?.id === 'about' ? ' ab' : '')}
       style={{ '--acc': section?.acc }} aria-labelledby="ptitle">
       {section && (
         <>
@@ -34,13 +36,13 @@ export default function PageShell({ section, show, onBack, children }) {
               ))}
             </h2>
             <div className="pbody">{children}</div>
-            {!full && (
+            {!plain && (
               <button type="button" className="back" ref={backBtn} onClick={onBack}>
                 ← back to the claw machine
               </button>
             )}
           </div>
-          {!full && <Hanger cap={section.cap} />}
+          {!plain && <Hanger cap={section.cap} />}
         </>
       )}
     </section>

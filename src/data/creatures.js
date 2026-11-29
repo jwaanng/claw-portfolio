@@ -5,4 +5,6 @@ export const HIP = [0.8, 0.76, 0.84, 0.86, 0.8, 0.8, 0, 0.8];
 // tomato, coral, sage, leaf, butter, blush, sky, biscuit
 export const COLS = ['#E24B3B', '#F2B4A6', '#93AE6A', '#5C8F3E', '#F2C14E', '#F4A6A0', '#9CC3DD', '#F4D7B2'];
 export const MAXLEN = 30;
+// at most this many creatures wander the guest book at once (the newest ones)
+export const MAX_CREATURES = 40;
 export const NAMELEN = 20;

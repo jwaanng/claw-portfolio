@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createMeadow, preloadCreatures } from '../lib/meadow';
 import { isBad } from '../lib/wordFilter';
 import { shared, getUser, loadNotes, watchNotes, addNote } from '../lib/store';
-import { COLS, MAXLEN, NAMELEN } from '../data/creatures';
+import { COLS, MAXLEN, NAMELEN, MAX_CREATURES } from '../data/creatures';
 
 const LOCAL_KEY = 'jw-my-notes';
 const len = (s) => [...s].length;
@@ -35,7 +35,7 @@ export default function Guestbook() {
   const push = () => {
     const list = [...notes.current].sort((a, b) => b[1].t - a[1].t);
     meadow.current?.sync(list);
-    setItems(list.slice(0, 40));
+    setItems(list.slice(0, MAX_CREATURES));
   };
 
   useEffect(() => {

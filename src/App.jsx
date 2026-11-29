@@ -6,14 +6,13 @@ import PageShell from './components/PageShell';
 import Wipe from './components/Wipe';
 import ScareModal from './components/ScareModal';
 import About from './pages/About';
-import Projects from './pages/Projects';
 import Guestbook from './pages/Guestbook';
-import Letters from './pages/Letters';
-import Making from './pages/Making';
+import ComingSoon from './components/ComingSoon';
 import { SECTIONS, VISIBLE } from './data/sections';
 import { sleep, clamp } from './lib/anim';
 
-const PAGES = { about: About, projects: Projects, guestbook: Guestbook, letters: Letters, making: Making };
+// projects, letters and making show "coming soon..." for now; their old drafts are still in src/pages
+const PAGES = { about: About, guestbook: Guestbook, projects: ComingSoon, letters: ComingSoon, making: ComingSoon };
 
 export default function App() {
   // about 1 visit in 20 a golden capsule shows up (add #golden to the address to force it)
