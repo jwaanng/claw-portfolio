@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { shared, adminSignIn, adminSignOut, isAdmin, adminWhois } from '../lib/store';
 
 // "Mozilla/5.0 (iPhone; ...) Safari" -> "Safari on iPhone"
@@ -19,6 +19,45 @@ export default function AdminPanel({ machine, onPage }) {
   const [msg, setMsg] = useState('');
   const [pick, setPick] = useState(null);
   const [busy, setBusy] = useState(false);
+  const box = useRef(null);
+
+  // drag the panel by its title bar; it remembers where you left it
+  useEffect(() => {
+    const el = box.current;
+    const keep = (x, y) => {
+      x = Math.max(0, Math.min(innerWidth - el.offsetWidth, x));
+      y = Math.max(0, Math.min(innerHeight - el.offsetHeight, y));
+      Object.assign(el.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+      return [x, y];
+    };
+    try { const p = JSON.parse(localStorage.getItem('jw-admin-pos')); if (p) keep(p[0], p[1]); } catch { /* ignore */ }
+    const bar = el.querySelector('.admin-h');
+    let d = null;
+    const down = (e) => {
+      if (e.button > 0 || e.target.closest('button')) return;
+      const r = el.getBoundingClientRect();
+      d = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      bar.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    };
+    const move = (e) => { if (d) keep(e.clientX - d.dx, e.clientY - d.dy); };
+    const up = () => {
+      if (!d) return;
+      d = null;
+      const r = el.getBoundingClientRect();
+      try { localStorage.setItem('jw-admin-pos', JSON.stringify([r.left, r.top])); } catch { /* ignore */ }
+    };
+    bar.addEventListener('pointerdown', down);
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', up);
+    bar.addEventListener('pointercancel', up);
+    return () => {
+      bar.removeEventListener('pointerdown', down);
+      bar.removeEventListener('pointermove', move);
+      bar.removeEventListener('pointerup', up);
+      bar.removeEventListener('pointercancel', up);
+    };
+  }, []);
   const [who, setWho] = useState(null); // null = loading, [] = nothing logged
 
   // look up where the picked visitor's doodles and notes came from
@@ -70,7 +109,7 @@ export default function AdminPanel({ machine, onPage }) {
   const out = async () => { await adminSignOut(); location.hash = ''; location.reload(); };
 
   return (
-    <div className="admin" role="region" aria-label="admin">
+    <div className="admin" ref={box} role="region" aria-label="admin">
       <p className="admin-h">admin <button type="button" className="admin-x" onClick={() => { location.hash = ''; }}>hide</button></p>
       {state === 'checking' && <p>checking…</p>}
       {state === 'signin' && (

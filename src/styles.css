@@ -44,7 +44,7 @@ body.on-page .dbar{opacity:0;pointer-events:none}
 .khint kbd{font:inherit;font-size:12px;color:var(--brick);border:1.5px solid #e3cbb4;border-radius:6px;padding:0 5px;background:var(--cream)}
 body.on-page .khint{opacity:0}
 /* soft paper patch behind the bottom texts, fading out at the edges, so doodles can't cover them */
-.dbar,.khint{background:rgba(251,244,230,.94);box-shadow:0 0 12px 10px rgba(251,244,230,.94);border-radius:999px}
+.dbar,.khint,.bar .logo,.bar nav{background:rgba(251,244,230,.94);box-shadow:0 0 12px 10px rgba(251,244,230,.94);border-radius:999px}
 .dbar:empty,.dbar:not(:has(button:not([hidden]),.st:not(:empty))){background:none;box-shadow:none}
 @media (hover:none),(max-width:760px){.khint{display:none}}
 
@@ -142,7 +142,8 @@ body.on-page .tsay{opacity:0}
 /* admin panel (only at /#adminnn) */
 .admin{position:fixed;z-index:95;right:20px;bottom:64px;width:250px;padding:12px 14px;background:var(--cream);border:2px solid var(--ink);border-radius:14px;box-shadow:0 8px 24px rgba(74,44,31,.18);font-size:13px;line-height:1.35}
 .admin p{margin:0 0 8px}
-.admin-h{display:flex;justify-content:space-between;font-weight:700;color:var(--brick)}
+.admin-h{display:flex;justify-content:space-between;font-weight:700;color:var(--brick);cursor:grab;touch-action:none;user-select:none}
+.admin-h:active{cursor:grabbing}
 .admin form,.admin-row{display:flex;flex-direction:column;gap:6px}
 .admin input{font:inherit;padding:6px 10px;border:1.5px solid #dcc3aa;border-radius:8px;background:#fff;color:var(--ink)}
 .admin button{font:inherit;font-size:13px;padding:5px 10px;border:1.5px solid var(--ink);border-radius:999px;background:#fff}
