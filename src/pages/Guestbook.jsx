@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createMeadow, preloadCreatures } from '../lib/meadow';
 import { isBad } from '../lib/wordFilter';
-import { shared, getUser, loadNotes, watchNotes, addNote } from '../lib/store';
+import { shared, getUser, loadNotes, watchNotes, addNote, countNotes } from '../lib/store';
 import { COLS, MAXLEN, NAMELEN, MAX_CREATURES } from '../data/creatures';
 
 const LOCAL_KEY = 'jw-my-notes';
@@ -31,6 +31,7 @@ export default function Guestbook() {
   const [loaded, setLoaded] = useState(false);
   const [items, setItems] = useState([]);
   const [live, setLive] = useState('');
+  const [total, setTotal] = useState(null); // every creature ever made
 
   const push = () => {
     const list = [...notes.current].sort((a, b) => b[1].t - a[1].t);
@@ -56,6 +57,7 @@ export default function Guestbook() {
         const rows = await loadNotes();
         if (gone) return;
         rows.map(valid).filter(Boolean).forEach((e) => notes.current.set('db:' + e.id, e));
+        countNotes().then((n) => { if (!gone && n != null) setTotal(n); });
       } catch (e) {
         console.warn(e.message);
         setNote("the guestbook can't load right now");
@@ -71,9 +73,10 @@ export default function Guestbook() {
           const pend = [...notes.current].find(([k, v]) => k.startsWith('pending:') && same(v, e));
           if (pend) { notes.current.delete(pend[0]); meadow.current.rekey(pend[0], key); }
           notes.current.set(key, e);
+          setTotal((t) => (t == null ? t : t + 1));
           push();
         },
-        (id) => { notes.current.delete('db:' + id); push(); }
+        (id) => { notes.current.delete('db:' + id); setTotal((t) => (t == null ? t : Math.max(0, t - 1))); push(); }
       );
     })();
     return () => { gone = true; stop?.(); meadow.current.destroy(); };
@@ -104,6 +107,7 @@ export default function Guestbook() {
       push();
       try {
         const row = await addNote(entry);
+        countNotes().then((n) => { if (n != null) setTotal(n); });
         const k2 = 'db:' + row.id;
         if (notes.current.has(key)) {
           notes.current.delete(key);
@@ -133,7 +137,8 @@ export default function Guestbook() {
   }
 
   const count = len(msg);
-  const status = note || (loaded && items.length ? items.length + (items.length === 1 ? ' creature is' : ' creatures are') + ' wandering around' : '');
+  const all = Math.max(total ?? items.length, items.length);
+  const status = note || (loaded && items.length ? items.length + '/' + all + (all === 1 ? ' creature is' : ' creatures are') + ' wandering around' : '');
 
   return (
     <>

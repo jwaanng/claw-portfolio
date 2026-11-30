@@ -139,3 +139,8 @@ export async function doodlerCount() {
   const { data, error } = await supabase.rpc('doodler_count');
   return error ? null : Number(data);
 }
+// how many guest book notes (creatures) exist in total, not just the newest ones on screen
+export async function countNotes() {
+  const { count, error } = await supabase.from('guestbook').select('id', { count: 'exact', head: true });
+  return error ? null : count;
+}
