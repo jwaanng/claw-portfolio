@@ -46,6 +46,8 @@ export default function App() {
     await cover();
     setShow(false);
     setPageIdx(-1);
+    // let go of whatever button took us home, so Enter/Space go to the claw machine again
+    document.activeElement?.blur?.();
     const c = machine.current.resetForHome();
     await uncover();
     await machine.current.popBack(c);
@@ -82,7 +84,12 @@ export default function App() {
         e.preventDefault();
         const d = e.key === 'ArrowRight' ? 1 : -1;
         if (pageIdx >= 0) switchPage(clamp(pageIdx + d, 0, VISIBLE.length - 1));
-        else machine.current.arrow(d);
+        else {
+          // arrows on the home page mean "pick a capsule": drop focus from any clicked button
+          // so the Enter that follows grabs the capsule instead of pressing that button
+          if (e.target.closest?.('button,a')) e.target.blur();
+          machine.current.arrow(d);
+        }
         return;
       }
       if ((e.key === ' ' || e.key === 'Enter') && pageIdx < 0 && !e.target.closest?.('button,a')) {
