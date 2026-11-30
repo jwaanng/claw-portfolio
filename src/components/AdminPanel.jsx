@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { shared, adminSignIn, adminSignOut, isAdmin } from '../lib/store';
+import { shared, adminSignIn, adminSignOut, isAdmin, adminWhois } from '../lib/store';
+
+// "Mozilla/5.0 (iPhone; ...) Safari" -> "Safari on iPhone"
+function browser(ua = '') {
+  const b = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'browser';
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '?';
+  return b + ' on ' + os;
+}
+const ago = (t) => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 
 // Jessie's tidy-up tool for the crayon wall, shown only at /#adminnn.
 // Hiding it behind a URL just keeps it out of sight; what actually protects the wall is the
@@ -11,6 +19,16 @@ export default function AdminPanel({ machine, onPage }) {
   const [msg, setMsg] = useState('');
   const [pick, setPick] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [who, setWho] = useState(null); // null = loading, [] = nothing logged
+
+  // look up where the picked visitor's doodles and notes came from
+  useEffect(() => {
+    if (!pick) return;
+    let live = true;
+    setWho(null);
+    adminWhois(pick.owner).then((rows) => live && setWho(rows)).catch(() => live && setWho([]));
+    return () => { live = false; };
+  }, [pick?.owner]);
 
   useEffect(() => {
     if (!shared) { setState('denied'); setMsg('no Supabase keys, so there is no shared wall to tidy'); return; }
@@ -67,6 +85,12 @@ export default function AdminPanel({ machine, onPage }) {
       ) : (
         <>
           <p>picked stroke {pick.i + 1} of {pick.count} on this visitor’s wall</p>
+          <div className="admin-who">
+            <code>{pick.owner}</code>
+            {who === null ? <span>looking up…</span> : !who.length ? <span>no location logged yet</span> : who.map((w, k) => (
+              <span key={k}>{w.kind} · {w.country || '??'} · {w.ip || 'no IP'} · {browser(w.user_agent)} · {ago(w.at)}</span>
+            ))}
+          </div>
           <div className="admin-row">
             <button type="button" disabled={busy} onMouseEnter={() => machine.current.adminPreview(false)} onClick={() => erase(false)}>erase stroke</button>
             <button type="button" disabled={busy} onMouseEnter={() => machine.current.adminPreview(true)} onMouseLeave={() => machine.current.adminPreview(false)} onClick={() => erase(true)}>erase whole wall</button>

@@ -125,3 +125,9 @@ export async function adminBlock(owner) {
   const { error } = await supabase.rpc('admin_block', { target: owner });
   if (error) throw error;
 }
+// where a visitor's doodles/notes came from: last few IPs, countries, browsers (supabase/request_log.sql)
+export async function adminWhois(owner) {
+  const { data, error } = await supabase.rpc('admin_whois', { target: owner });
+  if (error) throw error;
+  return data || [];
+}
