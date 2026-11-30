@@ -10,7 +10,6 @@ const DAILY = 10, USE_KEY = 'jw-strokes-today';
 const today = () => new Date().toISOString().slice(0, 10);
 const usedToday = () => { try { const u = JSON.parse(localStorage.getItem(USE_KEY) || '{}'); return u.day === today() ? u.n : 0; } catch { return 0; } };
 const setUsed = (n) => { try { localStorage.setItem(USE_KEY, JSON.stringify({ day: today(), n })); } catch { /* blocked */ } };
-const STUCK_MSG = 'stuck it on the wall! everyone can see it now ✿';
 const OUT_MSG = "you've used your 10 crayon strokes for today! come back tomorrow";
 
 // strokes from other people are untrusted: keep only well-formed number lists
@@ -180,7 +179,7 @@ export function createDoodles(el, cb) {
     setUsed(usedToday() + n);
     drafts = []; keepDrafts();
     changedMine(); redraw(); milestone();
-    cb.status(canSave || !shared ? STUCK_MSG : 'you can see everyone\'s doodles, but yours stay on your screen');
+    showCount(); // back to "N people have doodled here" (refreshed once the save lands)
   }
   function changedMine() { cb.hasMine(mine.length > 0); queueSave(); }
 
@@ -268,8 +267,8 @@ export function createDoodles(el, cb) {
     start, move, end, resize, redraw, pick, preview, unpick, erase, block,
     admin: false,
     publish,
-    undo() { if (drafts.length) { drafts.pop(); keepDrafts(); redraw(); } },
-    clear() { drafts = []; keepDrafts(); redraw(); },
+    undo() { if (drafts.length) { drafts.pop(); keepDrafts(); redraw(); if (!drafts.length) showCount(); } },
+    clear() { drafts = []; keepDrafts(); redraw(); showCount(); },
     takeDown() { mine = []; redraw(); changedMine(); },
     get drawing() { return drawing; },
     get justDrew() { return justDrew; },
