@@ -196,6 +196,7 @@ body.on-page .bar{background:linear-gradient(var(--paper) 72%,rgba(251,244,230,0
 .page.gb .pbody{position:absolute;inset:0}
 .page.gb .meadow{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 80px);bottom:max(24px,env(safe-area-inset-bottom,0px));height:auto;margin:0}
 .page.gb .meadow::before{display:none}
+.page.gb .meadow{touch-action:none}
 .page.gb .meadow canvas{inset:0;width:100%;height:100%;
   -webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 9%,#000 94%,transparent);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 9%,#000 94%,transparent);mask-composite:intersect}

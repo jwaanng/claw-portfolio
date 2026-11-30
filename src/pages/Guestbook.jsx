@@ -42,6 +42,7 @@ export default function Guestbook() {
   useEffect(() => {
     preloadCreatures();
     meadow.current = createMeadow({ canvas: canvas.current, bubble: bubble.current, form: form.current });
+    if (import.meta.env.DEV) window.__meadow = meadow.current; // local testing only
     let stop = null, gone = false;
     (async () => {
       if (!shared) {
