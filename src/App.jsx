@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import SvgDefs from './components/SvgDefs';
 import Header from './components/Header';
 import Machine from './components/Machine';
@@ -104,6 +105,8 @@ export default function App() {
       </PageShell>
       <Wipe ref={wipe} />
       <ScareModal open={scare} onClose={() => setScare(false)} />
+      {/* Vercel Web Analytics: page views, no cookies (turn it on in the project's Analytics tab) */}
+      <Analytics />
     </>
   );
 }

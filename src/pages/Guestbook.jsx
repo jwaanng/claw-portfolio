@@ -116,6 +116,7 @@ export default function Guestbook() {
         console.warn(e.message);
         setErr(/row-level security/i.test(e.message) ? "you've left lots of notes today! come back tomorrow"
           : /busy/i.test(e.message) ? 'the meadow is a little crowded right now. try again in a few minutes'
+          : /jwt|token|foreign key|not authorized|auth/i.test(e.message) ? 'your visit got a little mixed up. refresh the page and try again!'
           : "couldn't send that one. try again?");
       }
     } else {

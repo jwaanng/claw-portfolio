@@ -15,7 +15,13 @@ export function getUser() {
   if (!userPromise) {
     userPromise = (async () => {
       const { data } = await supabase.auth.getSession();
-      if (data.session) return data.session.user;
+      if (data.session) {
+        // the saved sign-in can go stale (expired, or the guest account was deleted in the dashboard):
+        // check it with the server, and if it's no good, start over with a fresh guest account
+        const check = await supabase.auth.getUser();
+        if (!check.error && check.data.user) return check.data.user;
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      }
       const res = await supabase.auth.signInAnonymously();
       if (res.error) throw res.error;
       return res.data.user;
