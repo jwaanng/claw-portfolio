@@ -134,6 +134,8 @@ body.on-page .khint{opacity:0}
 body.on-page .tsay{opacity:0}
 #scene.poke{cursor:pointer}
 #scene.pick{cursor:crosshair}
+/* Cloudflare's human check: invisible unless it needs a click, then it sits bottom-right */
+.captcha-box{position:fixed;z-index:120;right:16px;bottom:16px}
 /* admin panel (only at /#adminnn) */
 .admin{position:fixed;z-index:95;right:20px;bottom:64px;width:250px;padding:12px 14px;background:var(--cream);border:2px solid var(--ink);border-radius:14px;box-shadow:0 8px 24px rgba(74,44,31,.18);font-size:13px;line-height:1.35}
 .admin p{margin:0 0 8px}

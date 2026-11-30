@@ -2,6 +2,7 @@
 // shared with every visitor. Without keys, the site still works, but everything stays on
 // the visitor's own screen.
 import { createClient } from '@supabase/supabase-js';
+import { getCaptchaToken } from './captcha';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -22,7 +23,8 @@ export function getUser() {
         if (!check.error && check.data.user) return check.data.user;
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
       }
-      const res = await supabase.auth.signInAnonymously();
+      const captchaToken = await getCaptchaToken();
+      const res = await supabase.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined);
       if (res.error) throw res.error;
       return res.data.user;
     })().catch((e) => {
@@ -96,7 +98,8 @@ export async function sendLetter({ name, email, message }) {
 /* ---------- admin (Jessie only): sign in with her own login, then tidy the crayon wall ---------- */
 // The database decides who's an admin (supabase/admin.sql); these only work for that account.
 export async function adminSignIn(email, password) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const captchaToken = await getCaptchaToken();
+  const { error } = await supabase.auth.signInWithPassword({ email, password, ...(captchaToken ? { options: { captchaToken } } : {}) });
   if (error) throw error;
   userPromise = null;
 }
