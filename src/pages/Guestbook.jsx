@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createMeadow, preloadCreatures } from '../lib/meadow';
-import { isBad } from '../lib/wordFilter';
+import { isBad, isBadName } from '../lib/wordFilter';
 import { shared, getUser, loadNotes, watchNotes, addNote, countNotes } from '../lib/store';
 import { COLS, MAXLEN, NAMELEN, MAX_CREATURES } from '../data/creatures';
 
@@ -13,7 +13,7 @@ function valid(e) {
   if (!e || typeof e.m !== 'string' || typeof e.n !== 'string') return null;
   const m = cut(e.m.trim(), MAXLEN), n = cut(e.n.trim(), NAMELEN), k = Number(e.k), c = Number(e.c), t = Number(e.t);
   if (!m || !n || !Number.isInteger(k) || k < 0 || k > 7 || !Number.isInteger(c) || c < 0 || c >= COLS.length || !Number.isFinite(t)) return null;
-  if (isBad(m) || isBad(n)) return null;
+  if (isBad(m) || isBadName(n)) return null;
   return { ...e, m, n, k, c, t };
 }
 const same = (a, b) => a.m === b.m && a.n === b.n && a.k === b.k && a.c === b.c;
@@ -92,7 +92,7 @@ export default function Guestbook() {
     if (len(m) > MAXLEN) return no('keep it to ' + MAXLEN + ' characters or less', msgInput);
     if (!n) return no('add your name so your creature knows who sent it', nameInput);
     if (len(n) > NAMELEN) return no('that name is a bit long. try a shorter one?', nameInput);
-    if (isBad(m) || isBad(n)) return no("hmm, let's keep it kind. try different words?", isBad(m) ? msgInput : nameInput);
+    if (isBad(m) || isBadName(n)) return no("hmm, let's keep it kind. try different words?", isBad(m) ? msgInput : nameInput);
     if (performance.now() - lastSend.current < 4000) return no('one at a time! your last creature is still stretching', msgInput);
     lastSend.current = performance.now();
 
