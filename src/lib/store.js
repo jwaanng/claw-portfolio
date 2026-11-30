@@ -134,3 +134,8 @@ export async function adminWhois(owner) {
   if (error) throw error;
   return data || [];
 }
+// how many people have ever doodled (supabase/doodlers.sql); null if that isn't set up
+export async function doodlerCount() {
+  const { data, error } = await supabase.rpc('doodler_count');
+  return error ? null : Number(data);
+}

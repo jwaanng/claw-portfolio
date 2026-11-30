@@ -1,6 +1,6 @@
 // The shared crayon wall outside the machine.
 // Strokes are stored in the drawing's own coordinates, so they land in the same place on every screen size.
-import { shared, getUser, loadDoodles, watchDoodles, saveDoodles, adminSetWall, adminDeleteWall, adminBlock } from './store';
+import { shared, getUser, loadDoodles, watchDoodles, saveDoodles, adminSetWall, adminDeleteWall, adminBlock, doodlerCount } from './store';
 
 const COL = '#4A2C1F', W = 7, MAXPTS = 1500, MAXSTROKES = 250, LOCAL_KEY = 'jw-my-doodles';
 // saves are batched: at most one every SAVE_GAP ms, so fast scribbling doesn't flood the database
@@ -31,6 +31,13 @@ export function createDoodles(el, cb) {
   let dpr = 1, mine = [], others = new Map(), cur = null, drawing = false, justDrew = false, last = null, pat = null;
   let uid = null, canSave = false, timer = 0, writing = false, dirty = false, ready = false, lastTotal = 0, lastParty = 0, stop = null, gone = false;
   let lastSave = 0, retries = 0, lastSent = '', lastGood = '[]';
+  // "N people have doodled here": everyone ever (from the database), refreshed when someone new draws
+  let ever = null, everMe = false;
+  const seen = new Set();
+  const showCount = () => {
+    if (ever == null) { const n = [...others.values()].filter((l) => l.length).length; cb.status(n ? n + (n === 1 ? ' other person has' : ' other people have') + ' doodled here' : ''); return; }
+    cb.status(ever ? ever + (ever === 1 ? ' person has' : ' people have') + ' doodled here' : '');
+  };
 
   // waxy grain: speckled alpha in the crayon colour, pinned to the screen like paper tooth
   const grain = document.createElement('canvas');
@@ -175,7 +182,11 @@ export function createDoodles(el, cb) {
     writing = true; dirty = false; lastSave = performance.now();
     while (JSON.stringify(mine).length > 190000 && mine.length > 1) mine.shift();
     lastSent = JSON.stringify(mine);
-    try { await saveDoodles(uid, mine); retries = 0; lastGood = lastSent; }
+    try {
+      await saveDoodles(uid, mine); retries = 0; lastGood = lastSent;
+      // my first ever stroke: the total now includes me
+      if (!everMe && mine.length && ever != null) { everMe = true; doodlerCount().then((n) => { if (n != null) { ever = n; showCount(); } }); }
+    }
     catch (e) {
       console.warn(e.message);
       // the database asked us to slow down: try again a little later, a few times at most
@@ -208,8 +219,10 @@ export function createDoodles(el, cb) {
       lastGood = lastSent = JSON.stringify(mine);
       cb.hasMine(mine.length > 0);
       // only count people whose wall still has something on it
-      const n = [...others.values()].filter((l) => l.length).length;
-      cb.status(n ? n + (n === 1 ? ' other person has' : ' other people have') + ' doodled here' : '');
+      others.forEach((l, o) => { if (l.length) seen.add(o); });
+      ever = await doodlerCount();
+      everMe = mine.length > 0;
+      showCount();
     } catch (e) { cb.status('shared doodles can\'t load right now'); console.warn(e.message); }
     ready = true; lastTotal = total(); redraw();
     stop = watchDoodles((p) => {
@@ -222,7 +235,12 @@ export function createDoodles(el, cb) {
         else return;
         lastSent = JSON.stringify(mine); cb.hasMine(mine.length > 0);
       } else if (p.eventType === 'DELETE') others.delete(owner);
-      else others.set(owner, clean(p.new.strokes));
+      else {
+        const list = clean(p.new.strokes);
+        others.set(owner, list);
+        // someone new just drew for the first time this visit: count them live
+        if (list.length && !seen.has(owner)) { seen.add(owner); if (ever != null) doodlerCount().then((n) => { if (n != null) { ever = n; showCount(); } }); }
+      }
       redraw(); milestone();
     });
   }

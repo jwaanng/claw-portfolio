@@ -43,6 +43,9 @@ body.on-page .dbar{opacity:0;pointer-events:none}
   font-size:13px;line-height:22px;color:#a8876f;white-space:nowrap;pointer-events:none;transition:opacity .3s}
 .khint kbd{font:inherit;font-size:12px;color:var(--brick);border:1.5px solid #e3cbb4;border-radius:6px;padding:0 5px;background:var(--cream)}
 body.on-page .khint{opacity:0}
+/* soft paper patch behind the bottom texts, fading out at the edges, so doodles can't cover them */
+.dbar,.khint{background:rgba(251,244,230,.94);box-shadow:0 0 12px 10px rgba(251,244,230,.94);border-radius:999px}
+.dbar:empty,.dbar:not(:has(button:not([hidden]),.st:not(:empty))){background:none;box-shadow:none}
 @media (hover:none),(max-width:760px){.khint{display:none}}
 
 /* scribble wipe */
