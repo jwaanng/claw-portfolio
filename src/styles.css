@@ -37,6 +37,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dbar button{pointer-events:auto;border:0;background:none;padding:0 2px;font-size:14px;color:var(--brick);border-bottom:1.5px solid #e3cbb4}
 .dbar button:hover{border-bottom-color:var(--tomato)}
 .dbar button[hidden]{display:none}
+.dbar .stick{font-weight:700;color:var(--tomato);border-bottom-color:var(--tomato)}
 .dbar .st{font-size:13px;color:#a8876f}
 body.on-page .dbar{opacity:0;pointer-events:none}
 .khint{position:fixed;z-index:41;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);margin:0;
@@ -47,6 +48,7 @@ body.on-page .khint{opacity:0}
 .dbar,.khint,.bar .logo,.bar nav{background:rgba(251,244,230,.94);box-shadow:0 0 12px 10px rgba(251,244,230,.94);border-radius:999px}
 .dbar:empty,.dbar:not(:has(button:not([hidden]),.st:not(:empty))){background:none;box-shadow:none}
 @media (hover:none),(max-width:760px){.khint{display:none}}
+.khint[hidden]{display:none}
 
 /* scribble wipe */
 #wipe{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none;display:none}

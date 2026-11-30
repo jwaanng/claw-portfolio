@@ -2,7 +2,7 @@
 // Strokes are stored in the drawing's own coordinates, so they land in the same place on every screen size.
 import { shared, getUser, loadDoodles, watchDoodles, saveDoodles, adminSetWall, adminDeleteWall, adminBlock, doodlerCount } from './store';
 
-const COL = '#4A2C1F', W = 7, MAXPTS = 1500, MAXSTROKES = 250, LOCAL_KEY = 'jw-my-doodles';
+const COL = '#4A2C1F', W = 7, MAXPTS = 1500, MAXSTROKES = 250, LOCAL_KEY = 'jw-my-doodles', DRAFT_KEY = 'jw-doodle-drafts';
 // saves are batched: at most one every SAVE_GAP ms, so fast scribbling doesn't flood the database
 const SAVE_GAP = 1500;
 // each visitor gets 10 new strokes a day (the database enforces this too; see supabase/daily_strokes.sql)
@@ -10,6 +10,7 @@ const DAILY = 10, USE_KEY = 'jw-strokes-today';
 const today = () => new Date().toISOString().slice(0, 10);
 const usedToday = () => { try { const u = JSON.parse(localStorage.getItem(USE_KEY) || '{}'); return u.day === today() ? u.n : 0; } catch { return 0; } };
 const setUsed = (n) => { try { localStorage.setItem(USE_KEY, JSON.stringify({ day: today(), n })); } catch { /* blocked */ } };
+const STUCK_MSG = 'stuck it on the wall! everyone can see it now ✿';
 const OUT_MSG = "you've used your 10 crayon strokes for today! come back tomorrow";
 
 // strokes from other people are untrusted: keep only well-formed number lists
@@ -31,6 +32,11 @@ export function createDoodles(el, cb) {
   let dpr = 1, mine = [], others = new Map(), cur = null, drawing = false, justDrew = false, last = null, pat = null;
   let uid = null, canSave = false, timer = 0, writing = false, dirty = false, ready = false, lastTotal = 0, lastParty = 0, stop = null, gone = false;
   let lastSave = 0, retries = 0, lastSent = '', lastGood = '[]';
+  // drafts: new strokes stay on this screen (lighter) until the visitor sticks them on the wall
+  let drafts = [], ghost = 1;
+  try { drafts = clean(JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]')); } catch { drafts = []; }
+  const keepDrafts = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts)); } catch { /* blocked */ } cb.hasDraft?.(drafts.length); };
+  const left = () => DAILY - usedToday() - drafts.length;
   // "N people have doodled here": everyone ever (from the database), refreshed when someone new draws
   let ever = null, everMe = false;
   const seen = new Set();
@@ -68,8 +74,8 @@ export function createDoodles(el, cb) {
   function seg(m, x0, y0, x1, y1, style) {
     const a = m.a * dpr, ox = m.e * dpr, oy = m.f * dpr, X0 = x0 * a + ox, Y0 = y0 * a + oy, X1 = x1 * a + ox, Y1 = y1 * a + oy, w = W * a;
     ctx.strokeStyle = style || pat; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.9; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
-    ctx.globalAlpha = 0.55; ctx.lineWidth = w * 0.55; ctx.beginPath(); ctx.moveTo(X0 + w * 0.12, Y0 - w * 0.1); ctx.lineTo(X1 + w * 0.12, Y1 - w * 0.1); ctx.stroke();
+    ctx.globalAlpha = 0.9 * ghost; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
+    ctx.globalAlpha = 0.55 * ghost; ctx.lineWidth = w * 0.55; ctx.beginPath(); ctx.moveTo(X0 + w * 0.12, Y0 - w * 0.1); ctx.lineTo(X1 + w * 0.12, Y1 - w * 0.1); ctx.stroke();
     ctx.globalAlpha = 1;
   }
   function drawStroke(m, p, style) {
@@ -83,7 +89,7 @@ export function createDoodles(el, cb) {
     if (!m) return;
     others.forEach((list) => list.forEach((p) => drawStroke(m, p)));
     mine.forEach((p) => drawStroke(m, p));
-    if (cur) drawStroke(m, cur);
+    ghost = 0.55; drafts.forEach((p) => drawStroke(m, p)); if (cur) drawStroke(m, cur); ghost = 1;
     // admin: the picked stroke (or whole wall) glows tomato red
     if (sel) {
       const list = wallOf(sel.owner);
@@ -145,26 +151,36 @@ export function createDoodles(el, cb) {
 
   function start(e) {
     if (usedToday() >= DAILY) { cb.status(OUT_MSG); return; }
-    drawing = true; cur = toScene(e); last = cur.slice(); drawStroke(scene.getScreenCTM(), cur); }
+    if (left() <= 0) { cb.status('that\'s all your crayon for today! stick it on the wall, or undo a line to redraw it'); return; }
+    drawing = true; cur = toScene(e); last = cur.slice(); ghost = 0.55; drawStroke(scene.getScreenCTM(), cur); ghost = 1; }
   function move(e) {
     if (!drawing) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e], m = scene.getScreenCTM();
     for (const ev of evs.length ? evs : [e]) {
       const [x, y] = toScene(ev);
       if (Math.hypot(x - last[0], y - last[1]) < 2.2 || cur.length >= MAXPTS * 2) continue;
-      seg(m, last[0], last[1], x, y); cur.push(x, y); last = [x, y];
+      ghost = 0.55; seg(m, last[0], last[1], x, y); ghost = 1; cur.push(x, y); last = [x, y];
     }
   }
   function end() {
     if (!drawing) return;
-    drawing = false; mine.push(cur); cur = null;
-    const n = usedToday() + 1; setUsed(n);
-    if (mine.length > MAXSTROKES) mine.shift();
+    drawing = false; drafts.push(cur); cur = null;
     justDrew = true; setTimeout(() => { justDrew = false; }, 0);
-    changedMine();
-    milestone();
-    if (n === DAILY) cb.status("that was your last crayon stroke for today. see you tomorrow!");
-    else if (n >= DAILY - 3) cb.status(DAILY - n + (DAILY - n === 1 ? ' stroke' : ' strokes') + ' left today');
+    keepDrafts();
+    const n = left();
+    cb.status(n <= 0 ? 'that\'s all your crayon for today. stick it on the wall when you\'re happy with it ✿'
+      : 'only you can see this for now · ' + n + (n === 1 ? ' line' : ' lines') + ' left today');
+  }
+  // "stick it on the wall": drafts become part of this visitor's shared wall
+  function publish() {
+    if (!drafts.length) return;
+    const n = drafts.length;
+    mine.push(...drafts);
+    while (mine.length > MAXSTROKES) mine.shift();
+    setUsed(usedToday() + n);
+    drafts = []; keepDrafts();
+    changedMine(); redraw(); milestone();
+    cb.status(canSave || !shared ? STUCK_MSG : 'you can see everyone\'s doodles, but yours stay on your screen');
   }
   function changedMine() { cb.hasMine(mine.length > 0); queueSave(); }
 
@@ -247,11 +263,14 @@ export function createDoodles(el, cb) {
 
   resize();
   connect();
+  setTimeout(() => cb.hasDraft?.(drafts.length), 0);
   return {
     start, move, end, resize, redraw, pick, preview, unpick, erase, block,
     admin: false,
-    undo() { mine.pop(); redraw(); changedMine(); },
-    clear() { mine = []; redraw(); changedMine(); },
+    publish,
+    undo() { if (drafts.length) { drafts.pop(); keepDrafts(); redraw(); } },
+    clear() { drafts = []; keepDrafts(); redraw(); },
+    takeDown() { mine = []; redraw(); changedMine(); },
     get drawing() { return drawing; },
     get justDrew() { return justDrew; },
     destroy() { gone = true; clearTimeout(timer); stop?.(); },

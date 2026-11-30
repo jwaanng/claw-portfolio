@@ -35,6 +35,7 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
   const [viewBox, setViewBox] = useState(viewBoxFor);
   const [status, setStatus] = useState('');
   const [hasMine, setHasMine] = useState(false);
+  const [drafts, setDrafts] = useState(0);
 
   const r = useRef({}).current; // DOM nodes
   const caps = useRef([]).current; // per capsule: {g, body, tag, tw, spark}
@@ -64,6 +65,7 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
     const doodles = createDoodles({ canvas: r.canvas, scene: r.scene }, {
       status: setStatus,
       hasMine: setHasMine,
+      hasDraft: setDrafts,
       milestone: () => { tomato.say('wow, the wall is getting crowded!', 3600); confetti(); },
     });
     Object.assign(eng, { claw, tomato, doodles });
@@ -251,11 +253,13 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
       </div>
       <div className="tsay" ref={(n) => (r.say = n)} role="status" aria-live="polite" />
       {/* keyboard hint; hidden on touch screens, where there are no arrow keys */}
-      <p className="khint" aria-hidden="true">hint: <kbd>←</kbd> <kbd>→</kbd> to pick a capsule, <kbd>enter</kbd> to grab it</p>
+      <p className="khint" aria-hidden="true" hidden={drafts > 0 || status.length > 40}>hint: <kbd>←</kbd> <kbd>→</kbd> to pick a capsule, <kbd>enter</kbd> to grab it</p>
       <div className="dbar">
         <span className="sr-only">Drag outside the machine to doodle.</span>
-        <button type="button" hidden={!hasMine} onClick={() => eng.doodles?.undo()}>undo</button>
-        <button type="button" hidden={!hasMine} onClick={() => eng.doodles?.clear()}>clear mine</button>
+        <button type="button" hidden={!drafts} onClick={() => eng.doodles?.undo()}>undo</button>
+        <button type="button" hidden={!drafts} onClick={() => eng.doodles?.clear()}>clear all</button>
+        <button type="button" className="stick" hidden={!drafts} onClick={() => eng.doodles?.publish()}>stick it on the wall ✿</button>
+        <button type="button" hidden={!!drafts || !hasMine} onClick={() => eng.doodles?.takeDown()}>clear mine</button>
         <span className="st" role="status">{status}</span>
       </div>
     </>
