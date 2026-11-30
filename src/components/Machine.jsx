@@ -96,6 +96,8 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
       if (live.onPage || e.button > 0) return;
       if (onMachine(local(e))) return;
       e.preventDefault();
+      // admin mode: clicking the wall picks a stroke instead of drawing
+      if (doodles.admin) { live.onPick?.(doodles.pick(e)); return; }
       try { scene.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
       doodles.start(e);
     };
@@ -109,7 +111,8 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
       const inside = inGlass(q);
       s.ptr = inside ? q : null; s.kbd = false;
       scene.classList.toggle('claw-cursor', inside && e.pointerType === 'mouse');
-      scene.classList.toggle('pen', !onMachine(q));
+      scene.classList.toggle('pen', !onMachine(q) && !doodles.admin);
+      scene.classList.toggle('pick', !onMachine(q) && doodles.admin);
       s.hover = claw.hitCapsule(q, CR + 14);
     };
     const leave = () => { claw.state.ptr = null; claw.state.hover = -1; tomato.hover(false); };
@@ -152,6 +155,12 @@ const Machine = forwardRef(function Machine({ onPage, gold, cover, uncover, open
       s.sel = s.sel < 0 ? (d > 0 ? 0 : n - 1) : clamp(s.sel + d, 0, n - 1);
     },
     enter() { const s = eng.claw.state; eng.claw.grab(s.sel < 0 ? 0 : s.sel); },
+    // admin mode (Jessie only; the database enforces it)
+    setAdmin(on, onPick) { if (!eng.doodles) return; eng.doodles.admin = on; live.onPick = onPick; if (!on) eng.doodles.unpick(); },
+    adminPreview: (whole) => eng.doodles?.preview(whole),
+    adminUnpick: () => eng.doodles?.unpick(),
+    adminErase: (whole) => eng.doodles?.erase(whole),
+    adminBlock: () => eng.doodles?.block(),
   }), [eng]);
 
   return (

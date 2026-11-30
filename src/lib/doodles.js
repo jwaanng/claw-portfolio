@@ -1,10 +1,16 @@
 // The shared crayon wall outside the machine.
 // Strokes are stored in the drawing's own coordinates, so they land in the same place on every screen size.
-import { shared, getUser, loadDoodles, watchDoodles, saveDoodles } from './store';
+import { shared, getUser, loadDoodles, watchDoodles, saveDoodles, adminSetWall, adminDeleteWall, adminBlock } from './store';
 
 const COL = '#4A2C1F', W = 7, MAXPTS = 1500, MAXSTROKES = 250, LOCAL_KEY = 'jw-my-doodles';
 // saves are batched: at most one every SAVE_GAP ms, so fast scribbling doesn't flood the database
 const SAVE_GAP = 1500;
+// each visitor gets 10 new strokes a day (the database enforces this too; see supabase/daily_strokes.sql)
+const DAILY = 10, USE_KEY = 'jw-strokes-today';
+const today = () => new Date().toISOString().slice(0, 10);
+const usedToday = () => { try { const u = JSON.parse(localStorage.getItem(USE_KEY) || '{}'); return u.day === today() ? u.n : 0; } catch { return 0; } };
+const setUsed = (n) => { try { localStorage.setItem(USE_KEY, JSON.stringify({ day: today(), n })); } catch { /* blocked */ } };
+const OUT_MSG = "you've used your 10 crayon strokes for today! come back tomorrow";
 
 // strokes from other people are untrusted: keep only well-formed number lists
 function clean(raw) {
@@ -24,7 +30,7 @@ export function createDoodles(el, cb) {
   const ctx = cv.getContext('2d');
   let dpr = 1, mine = [], others = new Map(), cur = null, drawing = false, justDrew = false, last = null, pat = null;
   let uid = null, canSave = false, timer = 0, writing = false, dirty = false, ready = false, lastTotal = 0, lastParty = 0, stop = null, gone = false;
-  let lastSave = 0, retries = 0;
+  let lastSave = 0, retries = 0, lastSent = '', lastGood = '[]';
 
   // waxy grain: speckled alpha in the crayon colour, pinned to the screen like paper tooth
   const grain = document.createElement('canvas');
@@ -52,16 +58,16 @@ export function createDoodles(el, cb) {
     const q = p.matrixTransform(scene.getScreenCTM().inverse());
     return [Math.round(q.x), Math.round(q.y)];
   };
-  function seg(m, x0, y0, x1, y1) {
+  function seg(m, x0, y0, x1, y1, style) {
     const a = m.a * dpr, ox = m.e * dpr, oy = m.f * dpr, X0 = x0 * a + ox, Y0 = y0 * a + oy, X1 = x1 * a + ox, Y1 = y1 * a + oy, w = W * a;
-    ctx.strokeStyle = pat; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = style || pat; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.globalAlpha = 0.9; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
     ctx.globalAlpha = 0.55; ctx.lineWidth = w * 0.55; ctx.beginPath(); ctx.moveTo(X0 + w * 0.12, Y0 - w * 0.1); ctx.lineTo(X1 + w * 0.12, Y1 - w * 0.1); ctx.stroke();
     ctx.globalAlpha = 1;
   }
-  function drawStroke(m, p) {
-    if (p.length === 2) { seg(m, p[0], p[1], p[0] + 0.5, p[1] + 0.5); return; }
-    for (let i = 2; i < p.length; i += 2) seg(m, p[i - 2], p[i - 1], p[i], p[i + 1]);
+  function drawStroke(m, p, style) {
+    if (p.length === 2) { seg(m, p[0], p[1], p[0] + 0.5, p[1] + 0.5, style); return; }
+    for (let i = 2; i < p.length; i += 2) seg(m, p[i - 2], p[i - 1], p[i], p[i + 1], style);
   }
   function redraw() {
     if (!pat) return;
@@ -71,6 +77,52 @@ export function createDoodles(el, cb) {
     others.forEach((list) => list.forEach((p) => drawStroke(m, p)));
     mine.forEach((p) => drawStroke(m, p));
     if (cur) drawStroke(m, cur);
+    // admin: the picked stroke (or whole wall) glows tomato red
+    if (sel) {
+      const list = wallOf(sel.owner);
+      (sel.whole ? list : [list[sel.i]]).forEach((p) => p && drawStroke(m, p, '#E24B3B'));
+    }
+  }
+  const wallOf = (owner) => (owner === uid ? mine : others.get(owner) || []);
+
+  /* --- admin: find the stroke under the pointer, then erase it, the whole wall, or block the visitor --- */
+  let sel = null;
+  function pick(e) {
+    const [x, y] = toScene(e);
+    let best = null, bd = 16; // within about two crayon widths
+    const near = (p, owner, i) => {
+      for (let j = 0; j < p.length; j += 2) {
+        const ax = p[j], ay = p[j + 1], bx = p[j + 2] ?? ax, by = p[j + 3] ?? ay;
+        const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+        const t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0;
+        const d = Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+        if (d < bd) { bd = d; best = { owner, i }; }
+      }
+    };
+    others.forEach((list, owner) => list.forEach((p, i) => near(p, owner, i)));
+    mine.forEach((p, i) => near(p, uid, i));
+    sel = best ? { ...best, whole: false } : null;
+    redraw();
+    return best ? { owner: best.owner, i: best.i, count: wallOf(best.owner).length } : null;
+  }
+  function preview(whole) { if (sel) { sel.whole = whole; redraw(); } }
+  function unpick() { sel = null; redraw(); }
+  async function erase(whole) {
+    if (!sel) return;
+    const { owner, i } = sel, list = wallOf(owner);
+    if (whole) await adminDeleteWall(owner);
+    else await adminSetWall(owner, list.filter((_, j) => j !== i));
+    if (owner === uid) { mine = whole ? [] : mine.filter((_, j) => j !== i); cb.hasMine(mine.length > 0); }
+    else if (whole) others.delete(owner);
+    else others.set(owner, list.filter((_, j) => j !== i));
+    sel = null; redraw();
+  }
+  async function block() {
+    if (!sel) return;
+    const { owner } = sel;
+    await adminBlock(owner);
+    if (owner !== uid) others.delete(owner);
+    sel = null; redraw();
   }
 
   // every time the wall passes another 20 strokes, the tomato notices
@@ -84,7 +136,9 @@ export function createDoodles(el, cb) {
     lastTotal = t;
   }
 
-  function start(e) { drawing = true; cur = toScene(e); last = cur.slice(); drawStroke(scene.getScreenCTM(), cur); }
+  function start(e) {
+    if (usedToday() >= DAILY) { cb.status(OUT_MSG); return; }
+    drawing = true; cur = toScene(e); last = cur.slice(); drawStroke(scene.getScreenCTM(), cur); }
   function move(e) {
     if (!drawing) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e], m = scene.getScreenCTM();
@@ -97,10 +151,13 @@ export function createDoodles(el, cb) {
   function end() {
     if (!drawing) return;
     drawing = false; mine.push(cur); cur = null;
+    const n = usedToday() + 1; setUsed(n);
     if (mine.length > MAXSTROKES) mine.shift();
     justDrew = true; setTimeout(() => { justDrew = false; }, 0);
     changedMine();
     milestone();
+    if (n === DAILY) cb.status("that was your last crayon stroke for today. see you tomorrow!");
+    else if (n >= DAILY - 3) cb.status(DAILY - n + (DAILY - n === 1 ? ' stroke' : ' strokes') + ' left today');
   }
   function changedMine() { cb.hasMine(mine.length > 0); queueSave(); }
 
@@ -117,12 +174,18 @@ export function createDoodles(el, cb) {
     if (writing) { dirty = true; return; }
     writing = true; dirty = false; lastSave = performance.now();
     while (JSON.stringify(mine).length > 190000 && mine.length > 1) mine.shift();
-    try { await saveDoodles(uid, mine); retries = 0; }
+    lastSent = JSON.stringify(mine);
+    try { await saveDoodles(uid, mine); retries = 0; lastGood = lastSent; }
     catch (e) {
       console.warn(e.message);
       // the database asked us to slow down: try again a little later, a few times at most
       if (/slow down|busy/i.test(e.message) && retries < 3 && !gone) { retries++; writing = false; clearTimeout(timer); timer = setTimeout(save, 2500 * retries); return; }
-      cb.status('couldn\'t save that doodle');
+      // over today's limit (e.g. drawn in another browser): take back the strokes that didn't save
+      if (/daily stroke limit|strokes_not_too_many/i.test(e.message)) {
+        if (/daily/i.test(e.message)) setUsed(DAILY);
+        mine = clean(JSON.parse(lastGood)); lastSent = lastGood; cb.hasMine(mine.length > 0); redraw();
+        cb.status(/daily/i.test(e.message) ? OUT_MSG : 'your wall is full! undo or clear some strokes first');
+      } else cb.status('couldn\'t save that doodle');
     }
     writing = false;
     if (dirty) queueSave();
@@ -142,6 +205,7 @@ export function createDoodles(el, cb) {
       const rows = await loadDoodles();
       if (gone) return;
       rows.forEach((r) => { if (r.owner === uid) mine = clean(r.strokes).concat(mine); else others.set(r.owner, clean(r.strokes)); });
+      lastGood = lastSent = JSON.stringify(mine);
       cb.hasMine(mine.length > 0);
       // only count people whose wall still has something on it
       const n = [...others.values()].filter((l) => l.length).length;
@@ -149,9 +213,16 @@ export function createDoodles(el, cb) {
     } catch (e) { cb.status('shared doodles can\'t load right now'); console.warn(e.message); }
     ready = true; lastTotal = total(); redraw();
     stop = watchDoodles((p) => {
-      if (p.eventType === 'DELETE') others.delete(p.old.owner);
-      else if (p.new.owner !== uid) others.set(p.new.owner, clean(p.new.strokes));
-      else return;
+      const owner = p.eventType === 'DELETE' ? p.old.owner : p.new.owner;
+      if (owner === uid) {
+        // my own wall changed on the server: either the echo of my own save (ignore it),
+        // or it was changed somewhere else (take the server's version so we don't save over it)
+        if (p.eventType === 'DELETE') mine = [];
+        else if (JSON.stringify(p.new.strokes) !== lastSent && !drawing) mine = clean(p.new.strokes);
+        else return;
+        lastSent = JSON.stringify(mine); cb.hasMine(mine.length > 0);
+      } else if (p.eventType === 'DELETE') others.delete(owner);
+      else others.set(owner, clean(p.new.strokes));
       redraw(); milestone();
     });
   }
@@ -159,7 +230,8 @@ export function createDoodles(el, cb) {
   resize();
   connect();
   return {
-    start, move, end, resize, redraw,
+    start, move, end, resize, redraw, pick, preview, unpick, erase, block,
+    admin: false,
     undo() { mine.pop(); redraw(); changedMine(); },
     clear() { mine = []; redraw(); changedMine(); },
     get drawing() { return drawing; },

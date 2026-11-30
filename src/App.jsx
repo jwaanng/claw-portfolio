@@ -6,6 +6,7 @@ import Machine from './components/Machine';
 import PageShell from './components/PageShell';
 import Wipe from './components/Wipe';
 import ScareModal from './components/ScareModal';
+import AdminPanel from './components/AdminPanel';
 import About from './pages/About';
 import Guestbook from './pages/Guestbook';
 import ComingSoon from './components/ComingSoon';
@@ -21,6 +22,13 @@ export default function App() {
   const [pageIdx, setPageIdx] = useState(-1);
   const [show, setShow] = useState(false);
   const [scare, setScare] = useState(false);
+  // Jessie's wall tidy-up panel lives at /#adminnn
+  const [admin, setAdmin] = useState(() => location.hash === '#adminnn');
+  useEffect(() => {
+    const f = () => setAdmin(location.hash === '#adminnn');
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
   const machine = useRef(null);
   const wipe = useRef(null);
   const busy = useRef(false);
@@ -114,6 +122,7 @@ export default function App() {
       <ScareModal open={scare} onClose={() => setScare(false)} />
       {/* Vercel Web Analytics: page views, no cookies (turn it on in the project's Analytics tab) */}
       <Analytics />
+      {admin && <AdminPanel machine={machine} onPage={pageIdx >= 0} />}
     </>
   );
 }

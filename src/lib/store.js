@@ -92,3 +92,36 @@ export async function sendLetter({ name, email, message }) {
   const { error } = await supabase.from('letters').insert({ name, email, message });
   if (error) throw error;
 }
+
+/* ---------- admin (Jessie only): sign in with her own login, then tidy the crayon wall ---------- */
+// The database decides who's an admin (supabase/admin.sql); these only work for that account.
+export async function adminSignIn(email, password) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  userPromise = null;
+}
+export async function adminSignOut() {
+  await supabase.auth.signOut();
+  userPromise = null;
+}
+export async function isAdmin() {
+  const { data: s } = await supabase.auth.getSession();
+  if (!s.session || s.session.user.is_anonymous) return false;
+  const { data, error } = await supabase.rpc('is_admin');
+  return !error && data === true;
+}
+export async function adminSetWall(owner, strokes) {
+  const { data, error } = await supabase.from('doodles').update({ strokes }).eq('owner', owner).select('owner');
+  if (error) throw error;
+  if (!data?.length) throw new Error('not allowed');
+}
+export async function adminDeleteWall(owner) {
+  const { data, error } = await supabase.from('doodles').delete().eq('owner', owner).select('owner');
+  if (error) throw error;
+  if (!data?.length) throw new Error('not allowed');
+}
+// shadow-ban: their doodles and notes vanish for everyone else (supabase/block.sql)
+export async function adminBlock(owner) {
+  const { error } = await supabase.rpc('admin_block', { target: owner });
+  if (error) throw error;
+}
