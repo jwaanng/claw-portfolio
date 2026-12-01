@@ -1,7 +1,7 @@
 // Words that can't be sent to the guest book. Checked when a note is sent and again
 // before any note is shown, so nothing slips through from another client.
 const LEET = { 0: 'o', 1: 'i', '!': 'i', '|': 'i', 3: 'e', 4: 'a', '@': 'a', 5: 's', $: 's', 6: 'g', 7: 't', '+': 't', 8: 'b', 9: 'g' };
-// letters from other alphabets that look like English ones (Cyrillic, Greek...)
+// letters from other alphabets that look like English ones
 const LOOK = { а: 'a', е: 'e', ё: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y', і: 'i', ї: 'i', ј: 'j', к: 'k', м: 'm',
   т: 't', н: 'h', в: 'b', ѕ: 's', ԁ: 'd', ɡ: 'g', ı: 'i', ο: 'o', α: 'a', ι: 'i', κ: 'k', ν: 'v', τ: 't', ρ: 'p', ε: 'e', υ: 'u' };
 const two = (w) => w.replace(/(.)\1{2,}/g, '$1$1');
@@ -20,14 +20,11 @@ const WORDS = ['ass', 'arse', 'asses', 'dick', 'dicks', 'cock', 'cocks', 'tit', 
   'raping', 'rapist', 'pedo', 'nude', 'nudes', 'stfu', 'gtfo', 'wtf', 'crap', 'piss', 'dumbass', 'jackass',
   'dipshit', 'damn', 'sb', 'nmsl', 'cnm', 'tmd', 'nmb', 'wsnd', 'sexy', 'sibal', 'kkk', 'fuq', 'fuk'];
 // Chinese, matched anywhere
-const ZH = ['傻逼', '傻b', '傻比', '煞笔', '沙比', '操你', '草你', '肏', '妈的', '他妈', '尼玛', '你妈', '草泥马', '去死',
+const ZH = ['傻逼', '傻b', '傻比', '煞笔', '沙比', '操你', '草你', '肏', '妈的', '他妈', '尼玛', '你妈', '去死',
   '贱人', '婊子', '滚蛋', '狗日', '屌', '鸡巴', '废物', '智障', '脑残', '神经病'];
 const PHRASE = /kill\s*(your|ur|you|u)\s*self|go\s*die|i\s*hate\s*you/;
 // emails and links (spam, or pretending to be a company)
 const LINK = /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|gg|xyz|co|ly|ru|cn|tk)\b/;
-// names float over the creature's head all day, so they get a few extra checks inside words
-const NAME_PARTS = ['cock', 'dick', 'sexy', 'boob', 'tits', 'nigg', 'penis'];
-const NAME_OK = ['peacock', 'hitchcock', 'cockatoo', 'cockatiel', 'cockroach', 'woodcock', 'dickens', 'dickinson', 'dickson'];
 
 const S2 = STRONG.map(two);
 const S1 = STRONG.filter((b) => one(b) === b);
@@ -38,7 +35,7 @@ function clean(s) {
   const t = String(s).normalize('NFKC').toLowerCase().replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g, '');
   return [...t].map((ch) => LOOK[ch] || ch).join('');
 }
-// every spelling to try: as typed, and with "l" read as "i" (NlGGER)
+// every spelling to try: as typed, and with "l" read as "i" 
 const spellings = (t) => {
   const a = [...t].map((ch) => LEET[ch] || ch).join('');
   return a.includes('l') ? [a, a.replace(/l/g, 'i')] : [a];
