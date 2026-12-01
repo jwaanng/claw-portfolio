@@ -7,14 +7,14 @@ const LOOK = { а: 'a', е: 'e', ё: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у
 const two = (w) => w.replace(/(.)\1{2,}/g, '$1$1');
 const one = (w) => w.replace(/(.)\1+/g, '$1');
 
-// matched anywhere inside a word
+// matched anywhere inside a word/partials
 const STRONG = ['fuck', 'fuk', 'fck', 'fvck', 'phuck', 'shit', 'sh1t', 'cunt', 'bitch', 'biatch', 'whore', 'slut',
-  'nigger', 'nigga', 'niggr', 'faggot', 'retard', 'porn', 'pussy', 'penis', 'vagina', 'dildo', 'jerkoff', 'wank',
+  'nigger', 'nigga', 'niggr', 'igger', 'igga', 'nga', 'faggot', 'retard', 'porn', 'pussy', 'penis', 'vagina', 'dildo', 'jerkoff', 'wank',
   'twat', 'bastard', 'asshole', 'motherf', 'cocksuck', 'blowjob', 'handjob', 'boner', 'horny', 'orgasm',
   'asshat', 'assface', 'asswipe', 'dickhead', 'dickface', 'douche', 'fatass', 'scumbag', 'masturbat', 'nazi',
   'hitler', 'kike', 'tranny', 'molest', 'pedophil', 'paedo', 'whitepower', 'heilhitler', 'fuggin', 'caonima', 'tamade',
   'shibal', 'ssibal'];
-// matched only as whole words (so "class" and "therapist" are fine)
+// matched only as whole words 
 const WORDS = ['ass', 'arse', 'asses', 'dick', 'dicks', 'cock', 'cocks', 'tit', 'tits', 'titty', 'titties', 'boob',
   'boobs', 'cum', 'sex', 'hoe', 'hoes', 'fag', 'fags', 'kys', 'spic', 'chink', 'dyke', 'rape', 'raped', 'rapes',
   'raping', 'rapist', 'pedo', 'nude', 'nudes', 'stfu', 'gtfo', 'wtf', 'crap', 'piss', 'dumbass', 'jackass',
@@ -23,8 +23,11 @@ const WORDS = ['ass', 'arse', 'asses', 'dick', 'dicks', 'cock', 'cocks', 'tit', 
 const ZH = ['傻逼', '傻b', '傻比', '煞笔', '沙比', '操你', '草你', '肏', '妈的', '他妈', '尼玛', '你妈', '去死',
   '贱人', '婊子', '滚蛋', '狗日', '屌', '鸡巴', '废物', '智障', '脑残', '神经病'];
 const PHRASE = /kill\s*(your|ur|you|u)\s*self|go\s*die|i\s*hate\s*you/;
-// emails and links (spam, or pretending to be a company)
+// emails and links 
 const LINK = /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|gg|xyz|co|ly|ru|cn|tk)\b/;
+// extra checks for names only: these are caught even inside a word, except in the names on NAME_OK
+const NAME_PARTS = ['cock', 'dick', 'sexy', 'boob', 'tits', 'nigg', 'penis'];
+const NAME_OK = ['peacock', 'hitchcock', 'cockatoo', 'cockatiel', 'cockroach', 'woodcock', 'dickens', 'dickinson', 'dickson'];
 
 const S2 = STRONG.map(two);
 const S1 = STRONG.filter((b) => one(b) === b);
