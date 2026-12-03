@@ -1,32 +1,168 @@
-// Every project is a collectible card. Swap these four for your real projects.
-const CARDS = [
-  { no: '#01', stars: 3, bg: '#DDE8C6', title: 'Project title', text: 'What it is in one line.',
-    art: <svg viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="16" width="64" height="44" rx="8" fill="#9DB76A" /><rect x="16" y="24" width="30" height="6" rx="3" fill="#1F2560" /><rect x="16" y="36" width="44" height="6" rx="3" fill="#fff" /><rect x="28" y="62" width="24" height="6" rx="3" fill="#1F2560" /></svg> },
-  { no: '#02', stars: 2, bg: '#F8D3CC', title: 'Project title', text: 'The problem it solved.',
-    art: <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="28" fill="#E5413F" /><circle cx="40" cy="40" r="12" fill="#fff" /><path d="M40 6v12M40 62v12M6 40h12M62 40h12" stroke="#1F2560" strokeWidth="6" strokeLinecap="round" /></svg> },
-  { no: '#03', stars: 4, bg: '#FFF9EF', title: 'Project title', text: 'A fun 3D side quest.',
-    art: <svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 8 L70 26 L70 56 L40 74 L10 56 L10 26Z" fill="#F2C14E" /><path d="M40 8 L40 40 L70 26 M40 40 L10 26 M40 40 L40 74" stroke="#1F2560" strokeWidth="4" fill="none" strokeLinejoin="round" /></svg> },
-  { no: '#04', stars: 1, bg: '#F3D9B6', title: 'Project title', text: "Something you're proud of.",
-    art: <svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 10 L48 32 L72 33 L53 47 L60 70 L40 57 L20 70 L27 47 L8 33 L32 32Z" fill="#E8935A" /></svg> },
+import { useEffect, useRef, useState } from 'react';
+import { PROJECTS, KIND_LABEL, P, SOON_LINES, READY } from '../data/projects';
+import Spread from '../components/ProjectSpread';
+
+// projects (jessiewang.me/projects): every project is a creature standing on a tile of an
+// isometric map. Hover a tile (or walk the red cat onto it) for a speech bubble, click it to open
+// the scrapbook popup.
+// Dotted arcs join projects that share a tool.
+
+// one tile: TW wide, TH tall (a 30 degree diamond). Tile (i, j) sits at x = (i - j) * TW/2, y = (i + j) * TH/2
+const TW = 168, TH = 97, TOP = 190;
+const at = ([i, j]) => ({ x: (i - j) * TW / 2, y: TOP + (i + j) * TH / 2 });
+// which tile each project stands on, [i, j] (same order as src/data/projects.js)
+const CELLS = [[2, 0], [2, 3], [4, 1], [0, 2], [6, 0], [0, 4], [0, 7], [5, 4], [2, 6]];
+const cellOf = (k) => CELLS[k] || [k + 1, k + 1];
+const CRITTER = (p, k) => P + 'critter-' + (p.critter || (k % 8) + 1) + '.png';
+const TINT = { technical: '#9CC3DD', design: '#F4A6A0', case: '#93AE6A', play: '#F2C14E' };
+// the red cat visitors can walk around with the arrow keys (or WASD). Arrows follow the grid lines:
+// → down-right, ← up-left, ↓ down-left, ↑ up-right. Standing on a project shows its bubble; Enter opens it.
+const CAT_START = [1, 1];
+// the four arrows drawn around the cat (rot = which way the arrow points on screen)
+const DIRS = [
+  { d: [1, 0], key: 'down-right', rot: 30 }, { d: [-1, 0], key: 'up-left', rot: 210 },
+  { d: [0, 1], key: 'down-left', rot: 150 }, { d: [0, -1], key: 'up-right', rot: -30 },
 ];
+const STEP = { ArrowRight: [1, 0], d: [1, 0], ArrowLeft: [-1, 0], a: [-1, 0], ArrowDown: [0, 1], s: [0, 1], ArrowUp: [0, -1], w: [0, -1] };
+
+// pairs of projects that share a tool, for the dotted arcs
+const LINKS = [];
+PROJECTS.forEach((a, x) => PROJECTS.forEach((b, y) => {
+  if (y > x && a.tech && b.tech && a.tech.some((t) => b.tech.includes(t))) LINKS.push([x, y]);
+}));
 
 export default function Projects() {
+  const cells = PROJECTS.map((_, k) => cellOf(k));
+  const [open, setOpen] = useState(null);
+  const [chat, setChat] = useState(() => PROJECTS.map((_, k) => k % SOON_LINES.length)); // which line each ??? creature says
+  const [poke, setPoke] = useState(-1); // the ??? creature that was just poked (wiggles)
+  const visit = (k, el) => {
+    if (PROJECTS[k].soon) {
+      setChat((c) => c.map((x, n) => (n === k ? (x + 1) % SOON_LINES.length : x)));
+      setPoke(k); setTimeout(() => setPoke((q) => (q === k ? -1 : q)), 450);
+      return;
+    }
+    opener.current = el || null; setOpen(k);
+  };
+  const [cat, setCat] = useState({ c: CAT_START, flip: false, n: 0 });
+  const [hello, setHello] = useState(true); // the cat's "hi!" bubble until it first moves
+  const catEl = useRef(null);
+  const opener = useRef(null);
+  // phones: shrink the whole map so it fits the screen width
+  const fit = () => Math.min(1, (innerWidth - 16) / 1060);
+  const [zoom, setZoom] = useState(fit);
+  useEffect(() => {
+    const f = () => setZoom(fit());
+    addEventListener('resize', f);
+    return () => removeEventListener('resize', f);
+  }, []);
+
+  const rows = Math.max(...cells.map(([i, j]) => i + j));
+  const visiting = cells.findIndex(([i, j]) => i === cat.c[0] && j === cat.c[1]);
+  const live = useRef({});
+  // one step in direction d, unless that's off the edge of the map
+  const canGo = (c, d, r) => {
+    const n = [c[0] + d[0], c[1] + d[1]];
+    return n[0] >= 0 && n[1] >= 0 && Math.abs(n[0] - n[1]) <= 7 && n[0] + n[1] <= r + 1;
+  };
+  function walk(d, ct = live.current.cat, r = live.current.rows) {
+    if (!canGo(ct.c, d, r)) return;
+    setHello(false);
+    setCat({ c: [ct.c[0] + d[0], ct.c[1] + d[1]], flip: d[0] - d[1] < 0, n: ct.n + 1 }); // face left when walking left on screen
+  }
+  live.current = { cat, visiting, rows, open, visit };
+  useEffect(() => {
+    const onKey = (e) => {
+      const { cat: ct, visiting: v, rows: r, open: o } = live.current;
+      if (o != null || e.metaKey || e.ctrlKey || e.altKey) return; // popup open, or a shortcut
+      if (e.target.closest?.('input,textarea,dialog')) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if ((k === 'Enter' || k === ' ') && v >= 0 && !e.target.closest?.('button,a')) {
+        e.preventDefault(); live.current.visit(v); return;
+      }
+      const d = STEP[k];
+      if (!d) return;
+      e.preventDefault(); // keeps the page from scrolling or switching pages
+      walk(d, ct, r);
+    };
+    addEventListener('keydown', onKey, true);
+    return () => removeEventListener('keydown', onKey, true);
+  }, []);
+  // keep the cat on screen as it walks
+  useEffect(() => { if (cat.n) catEl.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [cat]);
+  const height = TOP + (rows + 3) * TH / 2;
+  const shown = cells.map(at);
+
   return (
-    <>
-      <p className="lead">Every project is a collectible. Here's the set so far.</p>
-      <div className="pcards">
-        {CARDS.map((c) => (
-          <article className="pcard" key={c.no}>
-            <div className="art" style={{ background: c.bg }}>
-              <span className="no">{c.no}</span>
-              <span className="rar" aria-label={c.stars + ' star rarity'}>{'★'.repeat(c.stars)}</span>
-              {c.art}
-            </div>
-            <div className="info"><h3>{c.title}</h3><p>{c.text}</p></div>
-          </article>
-        ))}
+    <div className="pm">
+      <div className="pm-head">
+        <h3 className="pm-title"><img src={P + 'things-ive-made.png'} alt="things i've made" width="1400" height="329" /></h3>
+        <p className="pm-sub">hint: walk the red cat with the <kbd>arrow keys</kbd> and press <kbd>enter</kbd> on a project · or just click one!</p>
       </div>
-      <span className="sample">sample cards: swap in yours</span>
-    </>
+      <div className="pm-stage" style={{ height: height * zoom }}>
+        <div className="pm-plane" style={{ transform: `scale(${zoom})` }}>
+          <svg className="pm-grid" style={{ height }} aria-hidden="true">
+            <defs>
+              <pattern id="pm-tile" width={TW} height={TH} patternUnits="userSpaceOnUse" x={2000 - TW / 2} y={TOP - TH / 2}>
+                <path d={`M0 ${TH / 2} L${TW / 2} 0 L${TW} ${TH / 2} L${TW / 2} ${TH} Z`} />
+              </pattern>
+              <radialGradient id="pm-fade" cx="50%" cy="40%" r="60%">
+                <stop offset="55%" stopColor="#fff" /><stop offset="100%" stopColor="#000" />
+              </radialGradient>
+              <mask id="pm-mask"><rect width="100%" height="100%" fill="url(#pm-fade)" /></mask>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#pm-tile)" mask="url(#pm-mask)" />
+          </svg>
+          <svg className="pm-arcs" style={{ height }} aria-hidden="true">
+            <g transform="translate(2000 0)">
+              {LINKS.map(([a, b]) => {
+                const p = shown[a], q = shown[b], lift = 110 + Math.hypot(q.x - p.x, q.y - p.y) * 0.18;
+                const y1 = p.y - 46, y2 = q.y - 46;
+                return <path key={a + '-' + b} d={`M${p.x} ${y1} Q${(p.x + q.x) / 2} ${Math.min(y1, y2) - lift} ${q.x} ${y2}`} />;
+              })}
+            </g>
+          </svg>
+          {PROJECTS.map((p, k) => {
+            const pos = shown[k];
+            return (
+              <div key={k} className={'pm-tile' + (p.soon ? ' soon' : '') + (poke === k ? ' poked' : '') + (k === visiting ? ' visit' : '')} style={{ left: pos.x, top: pos.y, zIndex: Math.round(pos.y), '--tint': TINT[p.kind] || '#e8d9c6', '--d': k * 70 + 'ms' }}>
+                <svg className="pm-floor" viewBox={`0 0 ${TW} ${TH}`} aria-hidden="true"><path d={`M2 ${TH / 2} L${TW / 2} 2 L${TW - 2} ${TH / 2} L${TW / 2} ${TH - 2} Z`} /></svg>
+                <p className="pm-label" aria-hidden="true"><small>{p.soon ? 'coming soon!' : KIND_LABEL[p.kind]}</small>{p.soon ? '???' : p.title}</p>
+                <button type="button" className="pm-hit" aria-label={p.soon ? 'a project coming soon' : 'open ' + p.title} aria-haspopup={p.soon ? undefined : 'dialog'}
+                  onClick={(e) => visit(k, e.currentTarget)}>
+                  <span className="pm-shadow" />
+                  <img className="pm-critter" src={p.icon || CRITTER(p, k)} alt="" draggable="false" />
+                </button>
+                {p.soon && <div className="pm-bub talk" role="tooltip" aria-live="polite"><span>{SOON_LINES[chat[k]]}</span></div>}
+                {!p.soon && (
+                  <div className="pm-bub" role="tooltip">
+                    <b>{p.title}</b>
+                    <span>{p.line}</span>
+                    <ul>{p.tech.slice(0, 5).map((t) => <li key={t}>{t}</li>)}</ul>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <div ref={catEl} className={'pm-cat' + (visiting >= 0 ? ' on' : '') + (cat.flip ? ' flip' : '')} aria-hidden="true"
+            style={{ left: at(cat.c).x, top: at(cat.c).y, zIndex: Math.round(at(cat.c).y) + 1 }}>
+            <span className="pm-shadow" />
+            <img key={cat.n} className="pm-cat-img" src={P + 'red-cat.png'} alt="" draggable="false" />
+            <span className="pm-dirs">
+              {DIRS.map(({ d, key: kk, rot }) => canGo(cat.c, d, rows) && (
+                <button key={kk} type="button" tabIndex={-1} className="pm-dir" aria-label={'walk ' + kk}
+                  style={{ '--x': d[0] - d[1], '--y': d[0] + d[1], '--rot': rot + 'deg' }} onClick={() => walk(d)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M12 6 L18 12 L12 18" /></svg>
+                </button>
+              ))}
+            </span>
+            {hello && <span className="pm-cat-hi">hi! use the arrow keys to walk me around</span>}
+          </div>
+        </div>
+      </div>
+      <p className="sr-only" aria-live="polite">{visiting >= 0 ? (PROJECTS[visiting].soon ? 'a project coming soon says: ' + SOON_LINES[chat[visiting]] : 'the cat is visiting ' + PROJECTS[visiting].title + '. press enter to open it.') : ''}</p>
+      <Spread list={READY} at={open} onMove={setOpen}
+        onClose={() => { setOpen(null); opener.current?.focus({ preventScroll: true }); }} />
+    </div>
   );
 }

@@ -17,7 +17,7 @@ export default function PageShell({ section, show, onBack, children }) {
 
   let n = 0;
   return (
-    <section ref={page} className={'page' + (section ? ' on' : '') + (show ? ' show' : '') + (full ? ' full' : '') + (soon ? ' soon' : '') + (gb ? ' gb' : '') + (section?.id === 'about' ? ' ab' : '')}
+    <section ref={page} className={'page' + (section ? ' on' : '') + (show ? ' show' : '') + (full ? ' full' : '') + (soon ? ' soon' : '') + (gb ? ' gb' : '') + (section?.id === 'about' ? ' ab' : '') + (section?.id === 'projects' ? ' pmap' : '')}
       style={{ '--acc': section?.acc }} aria-labelledby="ptitle">
       {section && (
         <>
