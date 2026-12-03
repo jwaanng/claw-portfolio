@@ -398,7 +398,8 @@ img.cz{object-fit:cover}
 .pm-bub ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
 .pm-bub li{padding:1px 8px 2px;border-radius:999px;font-size:10.5px;font-weight:800;background:#F3E6D3;color:#7A4A35}
 @media (max-width:760px){
-  .page.pmap .pbody{padding-top:calc(env(safe-area-inset-top,0px) + 120px)}
+  .page.pmap .pbody{padding-top:calc(env(safe-area-inset-top,0px) + 115px)}
+  .pm-title img{width:min(380px,86vw)}
   .pm-head{padding:0 20px}
   .pm-stage{margin-top:10px}
   .pm-bub{width:200px;margin-left:-100px}

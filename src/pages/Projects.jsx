@@ -91,17 +91,19 @@ export default function Projects() {
   // keep the cat on screen as it walks
   useEffect(() => { if (cat.n) catEl.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [cat]);
   const height = TOP + (rows + 3) * TH / 2;
+  // phones: the map is shrunk, so stretch the grid down to fill the screen (just scenery, the cat stays on the map)
+  const gridH = zoom < 1 ? Math.max(height, (innerHeight - 250) / zoom) : height;
   const shown = cells.map(at);
 
   return (
     <div className="pm">
       <div className="pm-head">
         <h3 className="pm-title"><img src={P + 'things-ive-made.png'} alt="things i've made" width="1400" height="329" /></h3>
-        <p className="pm-sub">hint: walk the red cat with the <kbd>arrow keys</kbd> and press <kbd>enter</kbd> on a project · or just click one!</p>
+        <p className="pm-sub">hint: walk around using <kbd>arrow keys</kbd> and press <kbd>enter</kbd> on a project · or just click one!</p>
       </div>
-      <div className="pm-stage" style={{ height: height * zoom }}>
+      <div className="pm-stage" style={{ height: gridH * zoom }}>
         <div className="pm-plane" style={{ transform: `scale(${zoom})` }}>
-          <svg className="pm-grid" style={{ height }} aria-hidden="true">
+          <svg className="pm-grid" style={{ height: gridH }} aria-hidden="true">
             <defs>
               <pattern id="pm-tile" width={TW} height={TH} patternUnits="userSpaceOnUse" x={2000 - TW / 2} y={TOP - TH / 2}>
                 <path d={`M0 ${TH / 2} L${TW / 2} 0 L${TW} ${TH / 2} L${TW / 2} ${TH} Z`} />
