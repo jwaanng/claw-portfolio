@@ -16,7 +16,7 @@ const cellOf = (k) => CELLS[k] || [k + 1, k + 1];
 const CRITTER = (p, k) => P + 'critter-' + (p.critter || (k % 8) + 1) + '.png';
 const TINT = { technical: '#9CC3DD', design: '#F4A6A0', case: '#93AE6A', play: '#F2C14E' };
 // the red cat visitors can walk around with the arrow keys (or WASD). Arrows follow the grid lines:
-// → down-right, ← up-left, ↓ down-left, ↑ up-right. Standing on a project shows its bubble; Enter opens it.
+// ↑ up-left, → up-right, ↓ down-right, ← down-left. Standing on a project shows its bubble; Enter opens it.
 const CAT_START = [1, 1];
 // the four arrows drawn around the cat (rot = which way the arrow points on screen)
 const DIRS = [
@@ -25,10 +25,10 @@ const DIRS = [
 ];
 // the phone d-pad: same directions as the arrow keys
 const PAD = [
-  { k: 'up', d: [0, -1], label: 'walk up' }, { k: 'right', d: [1, 0], label: 'walk right' },
-  { k: 'down', d: [0, 1], label: 'walk down' }, { k: 'left', d: [-1, 0], label: 'walk left' },
+  { k: 'up', d: [-1, 0], label: 'walk up' }, { k: 'right', d: [0, -1], label: 'walk right' },
+  { k: 'down', d: [1, 0], label: 'walk down' }, { k: 'left', d: [0, 1], label: 'walk left' },
 ];
-const STEP = { ArrowRight: [1, 0], d: [1, 0], ArrowLeft: [-1, 0], a: [-1, 0], ArrowDown: [0, 1], s: [0, 1], ArrowUp: [0, -1], w: [0, -1] };
+const STEP = { ArrowUp: [-1, 0], w: [-1, 0], ArrowRight: [0, -1], d: [0, -1], ArrowDown: [1, 0], s: [1, 0], ArrowLeft: [0, 1], a: [0, 1] };
 
 // pairs of projects that share a tool, for the dotted arcs
 const LINKS = [];
