@@ -326,7 +326,7 @@ img.cz{object-fit:cover}
 .pm-head{position:relative;z-index:3;display:flex;flex-direction:column;align-items:flex-start;max-width:1100px;margin:0 auto;padding:0 40px;pointer-events:none}
 .pm-head>*{pointer-events:auto}
 .pm-title{margin:0;line-height:0}
-.pm-title img{width:min(330px,60vw);height:auto;transform:rotate(-2deg)}
+.pm-title img{width:min(460px,70vw);height:auto;transform:rotate(-2deg)}
 .pm-sub{margin:6px 0 0;font-size:13px;color:#b0705f}
 .pm-stage{position:relative;z-index:4;overflow:hidden;margin-top:-150px;pointer-events:none}
 /* the map sits above the title (so speech bubbles cover the hint text), but only its tiles and the cat catch clicks */
