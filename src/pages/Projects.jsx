@@ -23,6 +23,11 @@ const DIRS = [
   { d: [1, 0], key: 'down-right', rot: 30 }, { d: [-1, 0], key: 'up-left', rot: 210 },
   { d: [0, 1], key: 'down-left', rot: 150 }, { d: [0, -1], key: 'up-right', rot: -30 },
 ];
+// the phone d-pad: same directions as the arrow keys
+const PAD = [
+  { k: 'up', d: [0, -1], label: 'walk up' }, { k: 'right', d: [1, 0], label: 'walk right' },
+  { k: 'down', d: [0, 1], label: 'walk down' }, { k: 'left', d: [-1, 0], label: 'walk left' },
+];
 const STEP = { ArrowRight: [1, 0], d: [1, 0], ArrowLeft: [-1, 0], a: [-1, 0], ArrowDown: [0, 1], s: [0, 1], ArrowUp: [0, -1], w: [0, -1] };
 
 // pairs of projects that share a tool, for the dotted arcs
@@ -46,6 +51,8 @@ export default function Projects() {
   };
   const [cat, setCat] = useState({ c: CAT_START, flip: false, n: 0 });
   const [hello, setHello] = useState(true); // the cat's "hi!" bubble until it first moves
+  const [greet, setGreet] = useState(-1); // the project creature saying hi to the cat right now
+  const greetTimer = useRef(0);
   const catEl = useRef(null);
   const opener = useRef(null);
   // phones: shrink the whole map so it fits the screen width
@@ -59,6 +66,13 @@ export default function Projects() {
 
   const rows = Math.max(...cells.map(([i, j]) => i + j));
   const visiting = cells.findIndex(([i, j]) => i === cat.c[0] && j === cat.c[1]);
+  // the cat just walked up to a project: its creature says hi first, then the usual bubble shows
+  useEffect(() => {
+    clearTimeout(greetTimer.current);
+    if (!cat.n || visiting < 0 || !PROJECTS[visiting].greet) { setGreet(-1); return; }
+    setGreet(visiting);
+    greetTimer.current = setTimeout(() => setGreet(-1), 1700);
+  }, [cat.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const live = useRef({});
   // one step in direction d, unless that's off the edge of the map
   const canGo = (c, d, r) => {
@@ -71,6 +85,11 @@ export default function Projects() {
     setCat({ c: [ct.c[0] + d[0], ct.c[1] + d[1]], flip: d[0] - d[1] < 0, n: ct.n + 1 }); // face left when walking left on screen
   }
   live.current = { cat, visiting, rows, open, visit };
+  // d-pad: a step on press, then keep walking while it's held down
+  const holdTimer = useRef(0);
+  const stopHold = () => clearInterval(holdTimer.current);
+  const hold = (d) => { stopHold(); walk(d); holdTimer.current = setInterval(() => walk(d), 260); };
+  useEffect(() => stopHold, []);
   useEffect(() => {
     const onKey = (e) => {
       const { cat: ct, visiting: v, rows: r, open: o } = live.current;
@@ -99,7 +118,7 @@ export default function Projects() {
     <div className="pm">
       <div className="pm-head">
         <h3 className="pm-title"><img src={P + 'things-ive-made.png'} alt="things i've made" width="1400" height="329" /></h3>
-        <p className="pm-sub">hint: walk around using <kbd>arrow keys</kbd> and press <kbd>enter</kbd> on a project · or just click one!</p>
+        <p className="pm-sub"><span className="on-keys">hint: walk around using <kbd>arrow keys</kbd> and press <kbd>enter</kbd> on a project · or just click one!</span><span className="on-pad">hint: walk around with the arrows below · or just tap a project!</span></p>
       </div>
       <div className="pm-stage" style={{ height: gridH * zoom }}>
         <div className="pm-plane" style={{ transform: `scale(${zoom})` }}>
@@ -127,7 +146,7 @@ export default function Projects() {
           {PROJECTS.map((p, k) => {
             const pos = shown[k];
             return (
-              <div key={k} className={'pm-tile' + (p.soon ? ' soon' : '') + (poke === k ? ' poked' : '') + (k === visiting ? ' visit' : '')} style={{ left: pos.x, top: pos.y, zIndex: Math.round(pos.y), '--tint': TINT[p.kind] || '#e8d9c6', '--d': k * 70 + 'ms' }}>
+              <div key={k} className={'pm-tile' + (p.soon ? ' soon' : '') + (poke === k ? ' poked' : '') + (k === visiting ? (greet === k ? ' greet' : ' visit') : '')} style={{ left: pos.x, top: pos.y, zIndex: Math.round(pos.y), '--tint': TINT[p.kind] || '#e8d9c6', '--d': k * 70 + 'ms' }}>
                 <svg className="pm-floor" viewBox={`0 0 ${TW} ${TH}`} aria-hidden="true"><path d={`M2 ${TH / 2} L${TW / 2} 2 L${TW - 2} ${TH / 2} L${TW / 2} ${TH - 2} Z`} /></svg>
                 <p className="pm-label" aria-hidden="true"><small>{p.soon ? 'coming soon!' : KIND_LABEL[p.kind]}</small>{p.soon ? '???' : p.title}</p>
                 <button type="button" className="pm-hit" aria-label={p.soon ? 'a project coming soon' : 'open ' + p.title} aria-haspopup={p.soon ? undefined : 'dialog'}
@@ -135,6 +154,7 @@ export default function Projects() {
                   <span className="pm-shadow" />
                   <img className="pm-critter" src={p.icon || CRITTER(p, k)} alt="" draggable="false" />
                 </button>
+                {greet === k && <div className="pm-bub talk hi" aria-live="polite"><span>{p.greet}</span></div>}
                 {p.soon && <div className="pm-bub talk" role="tooltip" aria-live="polite"><span>{SOON_LINES[chat[k]]}</span></div>}
                 {!p.soon && (
                   <div className="pm-bub" role="tooltip">
@@ -158,11 +178,23 @@ export default function Projects() {
                 </button>
               ))}
             </span>
-            {hello && <span className="pm-cat-hi">hi! use the arrow keys to walk me around</span>}
+            {hello && <span className="pm-cat-hi"><span className="on-keys">hi! use the arrow keys to walk me around</span><span className="on-pad">hi! use the arrows below to walk me around</span></span>}
           </div>
         </div>
       </div>
       <p className="sr-only" aria-live="polite">{visiting >= 0 ? (PROJECTS[visiting].soon ? 'a project coming soon says: ' + SOON_LINES[chat[visiting]] : 'the cat is visiting ' + PROJECTS[visiting].title + '. press enter to open it.') : ''}</p>
+      {open == null && (
+        <div className="pm-pad" role="group" aria-label="walk the cat">
+          {PAD.map(({ k: kk, d, label }) => (
+            <button key={kk} type="button" className={'pm-pad-' + kk} aria-label={label}
+              onPointerDown={(e) => { e.preventDefault(); hold(d); }} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold}
+              onClick={(e) => { if (e.detail === 0) walk(d); }} onContextMenu={(e) => e.preventDefault()}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14 L12 9 L17 14" /></svg>
+            </button>
+          ))}
+          <span className="pm-pad-mid" aria-hidden="true" />
+        </div>
+      )}
       <Spread list={READY} at={open} onMove={setOpen}
         onClose={() => { setOpen(null); opener.current?.focus({ preventScroll: true }); }} />
     </div>

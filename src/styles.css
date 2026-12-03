@@ -383,6 +383,31 @@ img.cz{object-fit:cover}
 .pm-tile.soon .pm-label{color:#c79a86}
 .pm-tile.poked .pm-critter{animation:soonWiggle .45s ease-in-out}
 @keyframes soonWiggle{25%{rotate:-10deg}75%{rotate:10deg}}
+/* the creature saying hi to the cat */
+.pm-tile.greet .pm-bub.hi{opacity:1;visibility:visible;translate:-50% 0;animation:greetPop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes greetPop{from{scale:.6;opacity:0}}
+.pm-tile.greet .pm-critter{animation:pmHop .25s ease-in-out 4 alternate}
+.pm-tile.greet .pm-floor path{fill:color-mix(in srgb,var(--tint) 55%,transparent)}
+/* keyboard hints on computers, d-pad hints on phones */
+.on-pad{display:none}
+/* game boy style d-pad, phones only */
+.pm-pad{display:none}
+@media (max-width:760px),(pointer:coarse){
+  .on-keys{display:none}.on-pad{display:inline}
+  .page.pmap .pbody{padding-bottom:190px}
+  .pm-pad{display:grid;position:fixed;z-index:40;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);translate:-50% 0;
+    grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);padding:10px;border-radius:50%;
+    background:rgba(251,244,230,.92);box-shadow:0 0 0 2.5px var(--ink),0 8px 18px rgba(74,44,31,.2);touch-action:none;user-select:none;-webkit-user-select:none}
+  .pm-pad button{display:grid;place-items:center;padding:0;border:2.5px solid var(--ink);background:#e9dccb;color:var(--ink);cursor:pointer;
+    -webkit-tap-highlight-color:transparent;touch-action:none;transition:background .1s,translate .1s}
+  .pm-pad button:active{background:var(--tomato-soft);translate:0 2px}
+  .pm-pad svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .pm-pad-up{grid-area:1/2;border-radius:12px 12px 0 0;border-bottom:0!important}
+  .pm-pad-down{grid-area:3/2;border-radius:0 0 12px 12px;border-top:0!important}.pm-pad-down svg{rotate:180deg}
+  .pm-pad-left{grid-area:2/1;border-radius:12px 0 0 12px;border-right:0!important}.pm-pad-left svg{rotate:-90deg}
+  .pm-pad-right{grid-area:2/3;border-radius:0 12px 12px 0;border-left:0!important}.pm-pad-right svg{rotate:90deg}
+  .pm-pad-mid{grid-area:2/2;background:#e9dccb;border-top:2.5px solid #e9dccb}
+}
 /* a project the cat is standing on shows its bubble, like hovering */
 .pm-tile.visit .pm-bub{opacity:1;visibility:visible;translate:0 0}
 .pm-tile.visit .pm-floor path{fill:color-mix(in srgb,var(--tint) 55%,transparent)}

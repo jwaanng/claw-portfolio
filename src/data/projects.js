@@ -7,6 +7,7 @@
 //   why / what / fun: the three short paragraphs in the spread
 //   tech: tool stickers in the spread
 //   critter: which stand-in creature (1-8) a project without an icon uses
+//   greet: what its creature says when the red cat walks up (not on hover or tap)
 //   soon: true = not ready yet (shows as ??? / coming soon!, no popup)
 //   link: { href, label }  (leave out and the spread says "write-up coming soon")
 export const A = '/assets/about_me_assets/';
@@ -16,20 +17,20 @@ export const KIND_LABEL = { technical: 'technical', design: 'design', case: 'cas
 
 export const PROJECTS = [
   { title: 'nailong battle', line: 'pvp game using your phone as a sword!', kind: 'technical', photo: P + 'nailong-battle.jpg', icon: P + 'icon-nailong.png',
-    where: 'cal hacks 13.0', tagline: 'settle it with nailong!',
+    greet: '我是奶龙', where: 'cal hacks 13.0', tagline: 'settle it with nailong!',
     why: 'we love nailong + some of our best memories are swinging wii remotes around. now everyone has a motion controller in their pocket: their phone! beefing with your friend is more accessible than ever now...',
     what: 'scan a qr code and calibrate your phone to be used as a sword. its gyroscope and accelerometer stream every swing over websockets to a node.js game server running at 60 fps, and three.js draws the whole fight.',
     fun: 'swing harder for more knockback, use combos from the 4 characters we designed, and feel every hit with haptics. (it saved our team from a few real fights.) p.s. we did all the voiceovers ourselves!',
     tech: ['Cloudflare', 'Node.js', 'WebSockets', 'Three.js', 'React Native', 'TypeScript'],
     link: { href: 'https://devpost.com/software/saber-fight', label: 'see it on devpost' } },
   { title: 'iron;heart', line: 'a service robot for emergencies.', kind: 'technical', photo: P + 'ironheart.jpg', icon: P + 'icon-ironheart.png',
-    where: 'toronto', tagline: 'to my fellow man a heart of love; to myself a heart of steel.',
+    greet: 'beep. i will find help', where: 'toronto', tagline: 'to my fellow man a heart of love; to myself a heart of steel.',
     why: 'when someone falls and can’t get up, they need help asap.',
     what: 'iron;heart is a robot that follows you around and is synced to your \'heart\', a wearable chest piece. the \'heart\' can notice changes in your health (g-force, heart rate, breathing) and pings iron;heart over bluetooth to take action. iron;heart can contact emergency services, find the nearest person with yolov8 and leads them back to help, or even take action like stabbing an epipen.',
     fun: 'my first ever time working with hardware :)',
     tech: ['Arduino', 'Python', 'Flask', 'OpenCV', 'YOLOv8', 'React'],
     link: { href: 'https://devpost.com/software/ironheart-f3saed', label: 'see it on devpost' } },
-  { title: 'wyd.', line: 'a journal that calls you every night to ask about your day.', kind: 'technical', photo: P + 'wyd.png', icon: P + 'icon-wyd.png',
+  { title: 'wyd.', line: 'a journal that calls you every night to ask about your day.', kind: 'technical', photo: P + 'wyd.png', greet: 'wyd?', icon: P + 'icon-wyd.png',
     where: 'hack the valley', tagline: 'the end of empty pages.',
     why: 'we all want to journal and remember our days, but the habit never sticks. and sometimes you just want someone to “dear diary” to.',
     what: 'an app that calls you at the end of the day so you can journal out loud guided by prompts adhereing to your goals. elevenlabs handles the call, gemini turns it into a weekly summary, and a fastapi + postgres backend keeps every entry.',
@@ -37,7 +38,7 @@ export const PROJECTS = [
     tech: ['React Native', 'FastAPI', 'ElevenLabs', 'Gemini', 'NeonDB', 'SQLAlchemy'],
     link: { href: 'https://devpost.com/software/wyd-s6it58', label: 'see it on devpost' } },
   { title: 'buybye', line: 'try clothes on with ai before you buy them.', kind: 'technical', photo: P + 'buybye.jpg', icon: P + 'icon-buybye.png',
-    where: 'hack the valley', win: 'won mlh’s track!', tagline: 'fast fashion’s worst nightmare.',
+    greet: 'save money live better', where: 'hack the valley', win: 'won mlh’s track!', tagline: 'fast fashion’s worst nightmare.',
     why: 'confession: i have a (small) online shopping addiction, so my team built me an intervention to save my wallet and the planet.',
     what: 'paste a link to any piece of clothing and snap a selfie. puppeteer and cheerio scrape the item, and a stable diffusion model uses inpainting to show you wearing it.',
     fun: 'we planned live ar try-on, then learned 3d clothing models are a whole weekend on their own.',
