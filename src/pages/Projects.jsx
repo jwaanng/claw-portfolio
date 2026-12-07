@@ -51,8 +51,6 @@ export default function Projects() {
   };
   const [cat, setCat] = useState({ c: CAT_START, flip: false, n: 0 });
   const [hello, setHello] = useState(true); // the cat's "hi!" bubble until it first moves
-  const [greet, setGreet] = useState(-1); // the project creature saying hi to the cat right now
-  const greetTimer = useRef(0);
   const catEl = useRef(null);
   const opener = useRef(null);
   // phones: shrink the whole map so it fits the screen width
@@ -66,13 +64,14 @@ export default function Projects() {
 
   const rows = Math.max(...cells.map(([i, j]) => i + j));
   const visiting = cells.findIndex(([i, j]) => i === cat.c[0] && j === cat.c[1]);
-  // the cat just walked up to a project: its creature says hi first, then the usual bubble shows
-  useEffect(() => {
-    clearTimeout(greetTimer.current);
-    if (!cat.n || visiting < 0 || !PROJECTS[visiting].greet) { setGreet(-1); return; }
-    setGreet(visiting);
-    greetTimer.current = setTimeout(() => setGreet(-1), 1700);
-  }, [cat.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  // when the cat walks up to a project: 0 = its creature says its line, 1 = the overview, then Enter opens it
+  const [step, setStep] = useState(0);
+  useEffect(() => setStep(0), [cat.n]);
+  const arrived = visiting >= 0 && cat.n > 0;
+  const next = (k) => {
+    if (!PROJECTS[k].soon && PROJECTS[k].greet && live.current.step === 0) setStep(1);
+    else live.current.visit(k);
+  };
   const live = useRef({});
   // one step in direction d, unless that's off the edge of the map
   const canGo = (c, d, r) => {
@@ -84,7 +83,7 @@ export default function Projects() {
     setHello(false);
     setCat({ c: [ct.c[0] + d[0], ct.c[1] + d[1]], flip: d[0] - d[1] < 0, n: ct.n + 1 }); // face left when walking left on screen
   }
-  live.current = { cat, visiting, rows, open, visit };
+  live.current = { cat, visiting, rows, open, visit, step, next };
   // d-pad: a step on press, then keep walking while it's held down
   const holdTimer = useRef(0);
   const stopHold = () => clearInterval(holdTimer.current);
@@ -97,7 +96,7 @@ export default function Projects() {
       if (e.target.closest?.('input,textarea,dialog')) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if ((k === 'Enter' || k === ' ') && v >= 0 && !e.target.closest?.('button,a')) {
-        e.preventDefault(); live.current.visit(v); return;
+        e.preventDefault(); live.current.next(v); return;
       }
       const d = STEP[k];
       if (!d) return;
@@ -146,7 +145,7 @@ export default function Projects() {
           {PROJECTS.map((p, k) => {
             const pos = shown[k];
             return (
-              <div key={k} className={'pm-tile' + (p.soon ? ' soon' : '') + (poke === k ? ' poked' : '') + (k === visiting ? (greet === k ? ' greet' : ' visit') : '')} style={{ left: pos.x, top: pos.y, zIndex: Math.round(pos.y), '--tint': TINT[p.kind] || '#e8d9c6', '--d': k * 70 + 'ms' }}>
+              <div key={k} className={'pm-tile' + (p.soon ? ' soon' : '') + (poke === k ? ' poked' : '') + (k === visiting ? ' visit' : '')} style={{ left: pos.x, top: pos.y, zIndex: Math.round(pos.y), '--tint': TINT[p.kind] || '#e8d9c6', '--d': k * 70 + 'ms' }}>
                 <svg className="pm-floor" viewBox={`0 0 ${TW} ${TH}`} aria-hidden="true"><path d={`M2 ${TH / 2} L${TW / 2} 2 L${TW - 2} ${TH / 2} L${TW / 2} ${TH - 2} Z`} /></svg>
                 <p className="pm-label" aria-hidden="true"><small>{p.soon ? 'coming soon!' : KIND_LABEL[p.kind]}</small>{p.soon ? '???' : p.title}</p>
                 <button type="button" className="pm-hit" aria-label={p.soon ? 'a project coming soon' : 'open ' + p.title} aria-haspopup={p.soon ? undefined : 'dialog'}
@@ -154,15 +153,21 @@ export default function Projects() {
                   <span className="pm-shadow" />
                   <img className="pm-critter" src={p.icon || CRITTER(p, k)} alt="" draggable="false" />
                 </button>
-                {greet === k && <div className="pm-bub talk hi" aria-live="polite"><span>{p.greet}</span></div>}
                 {p.soon && <div className="pm-bub talk" role="tooltip" aria-live="polite"><span>{SOON_LINES[chat[k]]}</span></div>}
-                {!p.soon && (
-                  <div className="pm-bub" role="tooltip">
+                {!p.soon && (k === visiting && arrived && step === 0 && p.greet ? (
+                  // the cat just walked up: the creature says its line first
+                  <div className="pm-bub talk step" onClick={() => next(k)}>
+                    <span>{p.greet}</span>
+                    <em className="pm-next"><span className="on-keys">press enter ✿</span><span className="on-pad">tap here ✿</span></em>
+                  </div>
+                ) : (
+                  <div className={'pm-bub' + (k === visiting && arrived ? ' step' : '')} role="tooltip" onClick={k === visiting && arrived ? () => next(k) : undefined}>
                     <b>{p.title}</b>
                     <span>{p.line}</span>
                     <ul>{p.tech.slice(0, 5).map((t) => <li key={t}>{t}</li>)}</ul>
+                    {k === visiting && arrived && <em className="pm-next"><span className="on-keys">press enter to open ✿</span><span className="on-pad">tap here to open ✿</span></em>}
                   </div>
-                )}
+                ))}
               </div>
             );
           })}

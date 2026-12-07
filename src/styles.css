@@ -383,11 +383,6 @@ img.cz{object-fit:cover}
 .pm-tile.soon .pm-label{color:#c79a86}
 .pm-tile.poked .pm-critter{animation:soonWiggle .45s ease-in-out}
 @keyframes soonWiggle{25%{rotate:-10deg}75%{rotate:10deg}}
-/* the creature saying hi to the cat */
-.pm-tile.greet .pm-bub.hi{opacity:1;visibility:visible;translate:-50% 0;animation:greetPop .3s cubic-bezier(.3,1.6,.5,1)}
-@keyframes greetPop{from{scale:.6;opacity:0}}
-.pm-tile.greet .pm-critter{animation:pmHop .25s ease-in-out 4 alternate}
-.pm-tile.greet .pm-floor path{fill:color-mix(in srgb,var(--tint) 55%,transparent)}
 /* keyboard hints on computers, d-pad hints on phones */
 .on-pad{display:none}
 /* game boy style d-pad, phones only */
@@ -408,6 +403,16 @@ img.cz{object-fit:cover}
   .pm-pad-right{grid-area:2/3;border-radius:0 12px 12px 0;border-left:0!important}.pm-pad-right svg{rotate:90deg}
   .pm-pad-mid{grid-area:2/2;background:#e9dccb;border-top:2.5px solid #e9dccb}
 }
+/* "press enter" at the bottom of the cat's bubbles (a bubble the cat is at can also be tapped to go on) */
+.pm-next{display:block;margin-top:6px;font-size:11px;font-style:normal;font-weight:700;color:var(--tomato)}
+.pm-bub .pm-next span{display:inline;margin:0;font-size:inherit;line-height:inherit;color:inherit}
+.pm-bub .pm-next .on-pad{display:none}
+@media (max-width:760px),(pointer:coarse){.pm-bub .pm-next .on-keys{display:none}.pm-bub .pm-next .on-pad{display:inline}}
+.pm-bub.talk.step{text-align:left}
+/* the cat's bubbles just pop (no sliding in when they appear or switch) */
+.pm-bub.step{transition:none}
+.pm-tile.visit .pm-bub.step{pointer-events:auto;cursor:pointer;animation:greetPop .25s cubic-bezier(.3,1.6,.5,1)}
+@keyframes greetPop{from{scale:.7;opacity:0}}
 /* a project the cat is standing on shows its bubble, like hovering */
 .pm-tile.visit .pm-bub{opacity:1;visibility:visible;translate:0 0}
 .pm-tile.visit .pm-floor path{fill:color-mix(in srgb,var(--tint) 55%,transparent)}

@@ -7,7 +7,7 @@
 //   why / what / fun: the three short paragraphs in the spread
 //   tech: tool stickers in the spread
 //   critter: which stand-in creature (1-8) a project without an icon uses
-//   greet: what its creature says when the red cat walks up (not on hover or tap)
+//   greet: what its creature says (top line of its bubble) when the red cat walks up, not on hover or tap
 //   soon: true = not ready yet (shows as ??? / coming soon!, no popup)
 //   link: { href, label }  (leave out and the spread says "write-up coming soon")
 export const A = '/assets/about_me_assets/';
