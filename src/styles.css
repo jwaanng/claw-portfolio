@@ -325,6 +325,8 @@ img.cz{object-fit:cover}
 .pm{position:relative;color:var(--brick)}
 .pm-head{position:relative;z-index:3;display:flex;flex-direction:column;align-items:flex-start;max-width:1100px;margin:0 auto;padding:0 40px;pointer-events:none}
 .pm-head>*{pointer-events:auto}
+/* coding page: the heading lines up with "back to home" in the top bar (same side padding as .bar) */
+.pm-head.wide{max-width:none;padding:0 max(44px,env(safe-area-inset-left,0px))}
 .pm-title{margin:0;line-height:0}
 .pm-title img{width:min(460px,70vw);height:auto;transform:rotate(-2deg)}
 .pm-sub{margin:6px 0 0;font-size:13px;color:#b0705f}
@@ -423,14 +425,14 @@ img.cz{object-fit:cover}
   box-shadow:0 8px 18px rgba(74,44,31,.16);color:var(--ink);opacity:0;visibility:hidden;translate:0 8px;transition:opacity .18s,translate .18s,visibility .18s;pointer-events:none;z-index:5}
 .pm-bub::after{content:"";position:absolute;left:50%;bottom:-9px;width:14px;height:14px;margin-left:-7px;background:#fffdf8;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
 .pm-tile:hover .pm-bub,.pm-tile:focus-within .pm-bub{opacity:1;visibility:visible;translate:0 0}
-.pm-bub b{display:block;font-size:14px;color:var(--brick)}
-.pm-bub span{display:block;font-size:12.5px;line-height:1.35;margin-top:2px;color:#5b3a2c}
+.pm-bub>b{display:block;font-size:14px;color:var(--brick)}
+.pm-bub>span{display:block;font-size:12.5px;line-height:1.35;margin-top:2px;color:#5b3a2c}
 .pm-bub ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
 .pm-bub li{padding:1px 8px 2px;border-radius:999px;font-size:10.5px;font-weight:800;background:#F3E6D3;color:#7A4A35}
 @media (max-width:760px){
   .page.pmap .pbody{padding-top:calc(env(safe-area-inset-top,0px) + 115px)}
   .pm-title img{width:min(380px,86vw)}
-  .pm-head{padding:0 20px}
+  .pm-head,.pm-head.wide{padding:0 20px}
   .pm-stage{margin-top:10px}
   .pm-bub{width:200px;margin-left:-100px}
 }
@@ -448,3 +450,143 @@ img.cz{object-fit:cover}
   .dbar .st{text-align:center}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+
+/* sun dial: Jessie's live sun-arc weather card, shown in a project popup instead of a photo.
+   Drawn at 364 x 170 and scaled to fit (--s from SunArcWidget.jsx). Keeps its own system font on purpose. */
+.pol-widget{width:88%;display:block}
+.sun-box{position:relative;width:100%;aspect-ratio:364/170}
+.sun-scale{position:absolute;left:0;top:0;width:364px;height:170px;transform:scale(var(--s,1));transform-origin:0 0}
+.sun-card{position:relative;width:364px;height:170px;border-radius:30px;overflow:hidden;color:#fff;isolation:isolate;text-align:left;line-height:normal;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;
+  box-shadow:0 24px 50px -18px rgba(20,25,40,.35),0 0 0 1px rgba(255,255,255,.4) inset}
+.sun-sky{position:absolute;inset:0;z-index:-2}
+.sun-stars{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.sun-glow{position:absolute;width:260px;height:260px;border-radius:50%;z-index:-1;pointer-events:none;transform:translate(-50%,-50%)}
+.sun-content{position:absolute;inset:0;padding:16px 20px 12px;display:flex;flex-direction:column}
+.sun-top{display:flex;justify-content:space-between;align-items:flex-start}
+.sun-city{font-size:17px;font-weight:600;letter-spacing:-.2px}
+.sun-date{font-size:12px;opacity:.85;margin-top:1px}
+.sun-right{text-align:right}
+.sun-t{font-size:40px;font-weight:200;letter-spacing:-2px;line-height:.9}
+.sun-cond{font-size:11.5px;margin-top:3px}
+.sun-cond b{font-weight:600}
+.sun-cond span{opacity:.8;margin-left:4px}
+.sun-chart{position:relative;margin-top:auto;cursor:ew-resize;touch-action:none;padding-top:24px;border-radius:8px}
+.sun-chart:focus-visible{outline:2px dashed #fff;outline-offset:2px}
+.sun-chart svg{display:block;overflow:visible}
+.sun-rays{transform-box:fill-box;transform-origin:center}
+.sun-pill{position:absolute;transform:translate(-50%,-100%);background:rgba(40,48,70,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:2px 8px;border-radius:8px;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 .5px rgba(255,255,255,.25) inset}
+.sun-axis{display:flex;justify-content:space-between;font-size:10px;opacity:.75;margin-top:5px;font-variant-numeric:tabular-nums}
+.sun-axis .rs{opacity:.9}
+
+/* design pieces on the projects map: a live preview in the hover bubble, and a big view on click */
+.pm-bub.peek{width:280px;margin-left:-140px}
+.pm-bub .pm-peek{display:block;margin:0 0 9px;pointer-events:none}
+.pm-peek .sun-chart{cursor:inherit}
+.showcase{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto;display:none}
+.showcase[open]{display:grid}
+.showcase:focus{outline:none}
+.showcase::backdrop{background:rgba(251,244,230,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.sc-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;min-height:100%;padding:40px 20px;box-sizing:border-box;animation:scIn .35s cubic-bezier(.2,.9,.3,1)}
+.sc-piece{width:min(600px,92vw);filter:drop-shadow(0 18px 40px rgba(74,44,31,.22))}
+.sc-blurb{margin:0;max-width:46ch;font-size:15px;font-weight:500;letter-spacing:.2px;color:#6b4a3c;text-align:center}
+.sc-x{position:absolute;top:22px;right:26px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,253,248,.7);color:var(--ink);font-size:24px;line-height:1;padding:0 0 3px;cursor:pointer;transition:background .2s,transform .2s}
+.sc-x:hover{background:#fffdf8;transform:scale(1.08)}
+@keyframes scIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sc-stage{animation:none}}
+
+/* the design page (src/pages/Design.jsx) */
+.pg{max-width:760px;margin:38px auto 90px;padding:0 40px;box-sizing:border-box;color:var(--brick);animation:pgIn .35s ease-out}
+.pg-lede{margin:44px 0 0;font-size:22px;line-height:2.6;font-weight:500;color:#9a4f3f}
+.pg-chip{display:inline-block;vertical-align:middle;width:118px;margin:0 8px 0 2px;padding:0;border:0;background:none;cursor:pointer;border-radius:12px;
+  box-shadow:0 4px 12px rgba(74,44,31,.18);transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
+.pg-chip .sun-card{border-radius:30px}
+.pg-chip:hover,.pg-chip:focus-visible{transform:scale(1.12) rotate(-2deg);box-shadow:0 8px 20px rgba(74,44,31,.25)}
+.pg-chip .sun-chart{cursor:inherit}
+.pg-tiles{display:grid;grid-template-columns:2.15fr 1fr;gap:28px;margin-top:56px}
+.pg-tile{display:grid;place-items:center;background:#e2dbd2;border-radius:6px;min-height:270px}
+.pg-tile.full{grid-column:1/-1;min-height:330px}
+.pg-tile span{font-size:13px;font-weight:600;color:#a8998b}
+@keyframes pgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .pg{padding:0 20px;margin-top:22px}
+  .pg-lede{font-size:18px;line-height:2.4;margin-top:28px}
+  .pg-chip{width:96px}
+  .pg-tiles{grid-template-columns:1fr;gap:18px;margin-top:36px}
+  .pg-tile,.pg-tile.full{min-height:200px}
+}
+@media (prefers-reduced-motion:reduce){.pg{animation:none}}
+
+/* post studio: Jessie's stamp punch (src/components/StampStudio.jsx), always light. Its own font and colours, like a little app */
+.ss{--ink:#16181d;--muted:#9a9da5;--paper:#fdfcfa;--line:#e1e2e6;--line2:#cfd1d6;--fill:#eeeff2;--fill2:#e4e5e9;--hole:#ebeae6;--shadow:rgba(40,52,72,.16);
+  display:grid;justify-items:center;width:100%;color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
+.ss *{box-sizing:border-box;min-width:0}
+.ss button{font:inherit;color:inherit}
+.ss-view{grid-area:1/1;display:none;flex-direction:column;align-items:center;width:100%;align-self:start}
+.ss-view.on{display:flex}
+.ss-pcw{width:min(720px,100%);container-type:inline-size}
+.ss-postcard{position:relative;width:100%;aspect-ratio:3/2;background:var(--paper);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 14px 34px -16px var(--shadow);display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);gap:0 5cqw;padding:9cqw 5.5cqw 7cqw;cursor:pointer;transition:transform .25s,box-shadow .25s;outline:none}
+.ss-postcard:hover,.ss-postcard:focus-visible{transform:translateY(-2px);box-shadow:0 1px 2px rgba(0,0,0,.05),0 20px 40px -16px var(--shadow)}
+.ss-postcard:focus-visible{outline:2px solid var(--line2);outline-offset:4px}
+.ss-postcard.over::after{content:"";position:absolute;inset:2.2cqw;border:1.5px dashed var(--line2);border-radius:4px;pointer-events:none}
+.ss-mark{position:absolute;top:3.6cqw;left:5.5cqw;font-size:clamp(9px,1.6cqw,12px);letter-spacing:.32em;color:var(--muted);opacity:.8}
+.ss-left{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;text-align:center}
+.ss-up{width:22cqw;aspect-ratio:1;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:background .25s}
+.ss-up svg{width:34%;transition:transform .25s}
+.ss-postcard:hover .ss-up{background:var(--fill2)}
+.ss-postcard:hover .ss-up svg{transform:translateY(-3px)}
+.ss-left p{margin:0;font-size:clamp(12px,2cqw,14px);color:var(--muted);line-height:1.4}
+.ss-rule{background:var(--line)}
+.ss-right{display:flex;flex-direction:column}
+.ss-top{display:flex;justify-content:flex-end;align-items:flex-start;position:relative}
+.ss-sb{width:13cqw;aspect-ratio:.8;position:relative;display:grid;place-items:center}
+.ss-sb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ss-lines{margin-top:auto}
+.ss-lines i{display:block;height:1px;background:var(--line);margin-top:6cqw}
+.ss-frame{background:var(--paper);border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05),0 14px 34px -16px var(--shadow)}
+.ss-wrap{position:relative;background:var(--hole);cursor:crosshair;touch-action:none;outline:none;border-radius:1px}
+.ss-wrap:focus-visible{outline:2px solid var(--line2);outline-offset:6px}
+.ss-pc{display:block;width:100%;height:100%}
+.ss-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .18s}
+.ss-ov.live{opacity:1}
+.ss-e1{fill:none;stroke:rgba(0,0,0,.35);stroke-width:3}
+.ss-e2{fill:none;stroke:#fff;stroke-width:1.5;stroke-dasharray:5 4;animation:ssAnts 1.2s linear infinite}
+@keyframes ssAnts{to{stroke-dashoffset:-18}}
+.ss-ghost{background:none;border:1px solid var(--line2);border-radius:999px;padding:0 18px;min-height:44px;font-size:14px;color:var(--ink);cursor:pointer;transition:background .2s}
+.ss-ghost:hover{background:var(--fill)}
+.ss-ghost:focus-visible,.ss-sbtn:focus-visible{outline:2px solid var(--muted);outline-offset:3px}
+.ss-hint,.ss-msg{margin:18px 0 0;font-size:13px;color:var(--muted);text-align:center}
+.ss-msg:empty{display:none}
+.ss-result{position:relative;z-index:2;padding-top:clamp(8px,3vw,32px)}
+.ss-sbtn{background:none;border:0;padding:20px;cursor:pointer;border-radius:8px}
+.ss-simg{display:block;transform:rotate(-2deg);filter:drop-shadow(0 10px 14px var(--shadow)) drop-shadow(0 1px 1.5px rgba(0,0,0,.18));transition:transform .25s}
+.ss-sbtn:hover .ss-simg{transform:rotate(-1deg) translateY(-3px)}
+.ss-cap{margin:14px 0 0;font-size:15px;color:var(--muted);letter-spacing:.01em;text-align:center;max-width:34ch;transition:opacity .4s}
+.ss-cap[data-k=ok]{color:var(--ink)}
+.ss-links{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;justify-content:center;transition:opacity .4s .1s}
+.ss-result.arriving .ss-cap,.ss-result.arriving .ss-links{opacity:0}
+@media (prefers-reduced-motion:reduce){.ss-e2{animation:none}.ss-postcard,.ss-up svg,.ss-simg{transition:none}}
+/* the looping preview in the design page's sentence: 5s, aim (0-30%), cut (36%), lift (36-55%), rest, fade out (88-100%) */
+.ss-chip{display:block;width:100%;height:auto;overflow:visible}
+.pg-chip.stamp{width:104px;border-radius:5px}
+.ssc-dim{animation:sscDim 5s ease-in-out infinite}
+.ssc-aim{animation:sscAim 5s cubic-bezier(.4,0,.2,1) infinite}
+.ssc-ants{animation-name:sscAim,sscAnts;animation-duration:5s,5s;animation-timing-function:cubic-bezier(.4,0,.2,1),linear;animation-iteration-count:infinite}
+.ssc-march{animation:sscMarch .8s linear infinite}
+.ssc-hole{opacity:0;animation:sscHole 5s linear infinite}
+.ssc-lift{opacity:0;transform-box:fill-box;transform-origin:50% 50%;animation:sscLift 5s cubic-bezier(.3,.7,.2,1) infinite}
+@keyframes sscDim{0%,6%{opacity:0}14%,34%{opacity:1}42%,100%{opacity:0}}
+@keyframes sscAim{0%,6%{transform:translate(-44px,8px)}30%,100%{transform:none}}
+@keyframes sscAnts{0%,6%{opacity:0}12%,35%{opacity:1}36%,100%{opacity:0}}
+@keyframes sscMarch{to{stroke-dashoffset:-9}}
+@keyframes sscHole{0%,35.9%{opacity:0}36%,88%{opacity:1}100%{opacity:0}}
+@keyframes sscLift{0%,35.9%{opacity:0;transform:none}
+  36%{opacity:1;transform:none}
+  55%,88%{opacity:1;transform:translate(-3px,-6px) scale(1.1) rotate(-7deg)}
+  100%{opacity:0;transform:translate(-3px,-6px) scale(1.1) rotate(-7deg)}}
+/* still: just the outline sitting on the photo */
+@media (prefers-reduced-motion:reduce){.ssc-dim,.ssc-aim,.ssc-ants,.ssc-march,.ssc-hole,.ssc-lift{animation:none}.ssc-dim{opacity:0}}
+/* the stamp studio gets more room in the big view, and keeps its own shadows */
+.sc-piece.stamp{width:min(720px,92vw);filter:none}
+@media (max-width:760px){.pg-chip.stamp{width:88px}}

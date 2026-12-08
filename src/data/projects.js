@@ -3,6 +3,8 @@
 //   title, line (the blurb in the hover bubble), kind ('technical' | 'design' | 'case' | 'play', tints the tile)
 //   icon: the drawing standing on its map tile (leave out for a stand-in critter)
 //   photo: '/assets/projects/your-photo.jpg'  (or doodle + bg for a placeholder; cropped to a square)
+//   widget: 'sun' = a live design piece (see WIDGETS in src/components/DesignShowcase.jsx). Hovering shows it playing in
+//     the bubble, clicking opens it big over a blurred page with just `blurb` under it (no scrapbook popup)
 //   where: the hackathon / class / job it came from, win: a prize (optional), tagline: under the big photo
 //   why / what / fun: the three short paragraphs in the spread
 //   tech: tool stickers in the spread
@@ -45,11 +47,18 @@ export const PROJECTS = [
     tech: ['Next.js', 'React', 'Puppeteer', 'Cheerio', 'MediaPipe', 'Stable Diffusion'],
     link: { href: 'https://devpost.com/software/buybye', label: 'see it on devpost' } },
   // projects still to come: they show as "???" on the map and their creature just chats when visited
-  { soon: true, kind: 'design', critter: 6, doodle: 'purple-critter.png', bg: '#E6DDF0' },
+  { title: 'weather', line: 'a weather card where the sun is really where the sun is.', kind: 'design', widget: 'sun',
+    blurb: 'a redesign of the weather app widget to track daylight',
+    critter: 6, greet: 'is it still sunny out?',
+    tech: ['Figma', 'HTML', 'SVG', 'Canvas', 'JavaScript'] },
   { soon: true, kind: 'play', critter: 7, doodle: 'star.png', bg: '#D6E6F0' },
   { soon: true, kind: 'case', critter: 8, doodle: 'price-tag.png', bg: '#F3E6D3' },
   { soon: true, kind: 'design', critter: 1, doodle: 'apple-roll.png', bg: '#DDE8C6' },
   { soon: true, kind: 'play', critter: 2, doodle: 'cactus.png', bg: '#F8D3CC' },
+  // design pieces go after the map's projects, so the map's tile spots (CELLS in Projects.jsx) don't shift
+  { title: 'post studio', line: 'cut a perforated postage stamp out of any photo.', kind: 'design', widget: 'stamp',
+    blurb: 'a stamp punch: cut a postage stamp out of any photo, then copy it anywhere',
+    tech: ['Figma', 'HTML', 'Canvas', 'SVG', 'JavaScript'] },
 ];
 
 // a little tilt per project, for the photo in the popup
@@ -60,5 +69,5 @@ export const SOON_LINES = [
   "i'm still working on this!", "shh... it's a secret (for now)", 'still cooking, come back soon!',
   "jessie's on it, i promise", 'no peeking yet :)', 'this one needs a few more naps', "it's in the oven!",
 ];
-// the projects with a story, for the popup's ‹ › flipping
-export const READY = PROJECTS.map((p, k) => (p.soon ? -1 : k)).filter((k) => k >= 0);
+// the projects with a story, for the scrapbook popup's ‹ › flipping (design pieces open on their own instead)
+export const READY = PROJECTS.map((p, k) => (p.soon || p.widget ? -1 : k)).filter((k) => k >= 0);

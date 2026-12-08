@@ -39,7 +39,7 @@ export default function About() {
       </div>
       <div className="ab-text">
         <h3 className="ab-hi"><img src={A + 'hi-im-jessie.png'} alt="hi! i'm jessie" width="359" height="109" /></h3>
-        <p>i’m a student at the university of toronto who is passionate about building things at the intersection of technology, human, and art!</p>
+        <p>i’m a student studying computer science at the university of toronto who is passionate about building things at the intersection of technology, human, and art!</p>
         <p>i love exploring new <button type="button" className="ab-link" ref={citiesBtn} onClick={() => setCities(true)} aria-haspopup="dialog">cities</button>, discovering good food, playing badminton, and finding inspiration in the little things along the way.</p>
         <p>a motto i live by is, “everyone knows something you don’t”</p>
       </div>

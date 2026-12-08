@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { PROJECTS, KIND_LABEL, TILT, A } from '../data/projects';
+import { WIDGETS } from './DesignShowcase';
 
 // the popup's scrapbook bits (same stickers and tapes as the cities collage), changing per project
 const C = '/assets/cities/';
 const BUDDIES = [C + 'raspberry-cat.png', C + 'strawberry-cat.png', A + 'red-critter.png', C + 'teddy.png', C + 'cake.png'];
 const PIC_TAPES = [C + 'tape-smiley.png', C + 'tape-blue.png', A + 'tape.png'];
 
-// a project's picture: the real photo, or a doodle on a coloured square while it's a placeholder
+// a project's picture: a live widget, the real photo, or a doodle on a coloured square while it's a placeholder
 export function Photo({ p, cls }) {
   return (
     <span className={cls} style={{ background: p.bg }}>
-      {p.photo ? <img className="pol-img" src={p.photo} alt="" draggable="false" />
+      {p.widget && WIDGETS[p.widget] ? <span className="pol-widget">{(() => { const Wg = WIDGETS[p.widget]; return <Wg />; })()}</span>
+        : p.photo ? <img className="pol-img" src={p.photo} alt="" draggable="false" />
         : <img className="pol-doodle" src={A + p.doodle} alt="" draggable="false" />}
     </span>
   );

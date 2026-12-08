@@ -10,12 +10,13 @@ import AdminPanel from './components/AdminPanel';
 import About from './pages/About';
 import Guestbook from './pages/Guestbook';
 import Projects from './pages/Projects';
+import Design from './pages/Design';
 import ComingSoon from './components/ComingSoon';
 import { SECTIONS, VISIBLE, pathIndex } from './data/sections';
 import { sleep, clamp } from './lib/anim';
 
 // letters and making show "coming soon..." for now; their old drafts are still in src/pages
-const PAGES = { about: About, guestbook: Guestbook, projects: Projects, letters: ComingSoon, making: ComingSoon };
+const PAGES = { about: About, design: Design, guestbook: Guestbook, projects: Projects, letters: ComingSoon, making: ComingSoon };
 const SITE_TITLE = document.title;
 
 export default function App() {

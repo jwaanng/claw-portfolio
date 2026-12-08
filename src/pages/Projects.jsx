@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS, KIND_LABEL, P, SOON_LINES, READY } from '../data/projects';
 import Spread from '../components/ProjectSpread';
+import DesignShowcase, { WIDGETS } from '../components/DesignShowcase';
 
-// projects (jessiewang.me/projects): every project is a creature standing on a tile of an
+// coding (jessiewang.me/coding): every coding project is a creature standing on a tile of an
 // isometric map. Hover a tile (or walk the red cat onto it) for a speech bubble, click it to open
-// the scrapbook popup.
+// the scrapbook popup. Design pieces (a `widget`) play a preview in their bubble and open on their own, big.
 // Dotted arcs join projects that share a tool.
+// Design projects live on their own page (src/pages/Design.jsx), so they're left off the map.
 
 // one tile: TW wide, TH tall (a 30 degree diamond). Tile (i, j) sits at x = (i - j) * TW/2, y = (i + j) * TH/2
 const TW = 168, TH = 97, TOP = 190;
 const at = ([i, j]) => ({ x: (i - j) * TW / 2, y: TOP + (i + j) * TH / 2 });
 // which tile each project stands on, [i, j] (same order as src/data/projects.js)
-const CELLS = [[2, 0], [2, 3], [4, 1], [0, 2], [6, 0], [0, 4], [0, 7], [5, 4], [2, 6]];
+// (design projects aren't on the map, so their spots, 4 and 7, sit empty)
+const CELLS = [[2, 0], [2, 3], [4, 1], [0, 2], [6, 0], [0, 5], [6, 1], [5, 4], [3, 5]];
 const cellOf = (k) => CELLS[k] || [k + 1, k + 1];
 const CRITTER = (p, k) => P + 'critter-' + (p.critter || (k % 8) + 1) + '.png';
 const TINT = { technical: '#9CC3DD', design: '#F4A6A0', case: '#93AE6A', play: '#F2C14E' };
@@ -31,14 +34,17 @@ const PAD = [
 const STEP = { ArrowUp: [-1, 0], w: [-1, 0], ArrowRight: [0, -1], d: [0, -1], ArrowDown: [1, 0], s: [1, 0], ArrowLeft: [0, 1], a: [0, 1] };
 
 // pairs of projects that share a tool, for the dotted arcs
+const ON_MAP = (p) => p.kind !== 'design';
 const LINKS = [];
 PROJECTS.forEach((a, x) => PROJECTS.forEach((b, y) => {
-  if (y > x && a.tech && b.tech && a.tech.some((t) => b.tech.includes(t))) LINKS.push([x, y]);
+  if (y > x && ON_MAP(a) && ON_MAP(b) && a.tech && b.tech && a.tech.some((t) => b.tech.includes(t))) LINKS.push([x, y]);
 }));
 
 export default function Projects() {
-  const cells = PROJECTS.map((_, k) => cellOf(k));
+  const cells = PROJECTS.map((p, k) => (ON_MAP(p) ? cellOf(k) : null)); // null = not on the map
   const [open, setOpen] = useState(null);
+  const [show, setShow] = useState(null); // the design piece open big
+  const [peek, setPeek] = useState(-1); // the tile under the mouse or keyboard focus (its bubble plays a design preview)
   const [chat, setChat] = useState(() => PROJECTS.map((_, k) => k % SOON_LINES.length)); // which line each ??? creature says
   const [poke, setPoke] = useState(-1); // the ??? creature that was just poked (wiggles)
   const visit = (k, el) => {
@@ -47,7 +53,8 @@ export default function Projects() {
       setPoke(k); setTimeout(() => setPoke((q) => (q === k ? -1 : q)), 450);
       return;
     }
-    opener.current = el || null; setOpen(k);
+    opener.current = el || null;
+    if (PROJECTS[k].widget) setShow(k); else setOpen(k);
   };
   const [cat, setCat] = useState({ c: CAT_START, flip: false, n: 0 });
   const [hello, setHello] = useState(true); // the cat's "hi!" bubble until it first moves
@@ -62,8 +69,8 @@ export default function Projects() {
     return () => removeEventListener('resize', f);
   }, []);
 
-  const rows = Math.max(...cells.map(([i, j]) => i + j));
-  const visiting = cells.findIndex(([i, j]) => i === cat.c[0] && j === cat.c[1]);
+  const rows = Math.max(...cells.filter(Boolean).map(([i, j]) => i + j));
+  const visiting = cells.findIndex((c) => c && c[0] === cat.c[0] && c[1] === cat.c[1]);
   // when the cat walks up to a project: 0 = its creature says its line, 1 = the overview, then Enter opens it
   const [step, setStep] = useState(0);
   useEffect(() => setStep(0), [cat.n]);
@@ -83,7 +90,7 @@ export default function Projects() {
     setHello(false);
     setCat({ c: [ct.c[0] + d[0], ct.c[1] + d[1]], flip: d[0] - d[1] < 0, n: ct.n + 1 }); // face left when walking left on screen
   }
-  live.current = { cat, visiting, rows, open, visit, step, next };
+  live.current = { cat, visiting, rows, open: open ?? show, visit, step, next };
   // d-pad: a step on press, then keep walking while it's held down
   const holdTimer = useRef(0);
   const stopHold = () => clearInterval(holdTimer.current);
@@ -111,11 +118,11 @@ export default function Projects() {
   const height = TOP + (rows + 3) * TH / 2;
   // phones: the map is shrunk, so stretch the grid down to fill the screen (just scenery, the cat stays on the map)
   const gridH = zoom < 1 ? Math.max(height, (innerHeight - 250) / zoom) : height;
-  const shown = cells.map(at);
+  const shown = cells.map((c) => c && at(c));
 
   return (
     <div className="pm">
-      <div className="pm-head">
+      <div className="pm-head wide">
         <h3 className="pm-title"><img src={P + 'things-ive-made.png'} alt="things i've made" width="1400" height="329" /></h3>
         <p className="pm-sub"><span className="on-keys">hint: walk around using <kbd>arrow keys</kbd> and press <kbd>enter</kbd> on a project · or just click one!</span><span className="on-pad">hint: walk around with the arrows below · or just tap a project!</span></p>
       </div>
@@ -144,8 +151,11 @@ export default function Projects() {
           </svg>
           {PROJECTS.map((p, k) => {
             const pos = shown[k];
+            if (!pos) return null;
             return (
-              <div key={k} className={'pm-tile' + (p.soon ? ' soon' : '') + (poke === k ? ' poked' : '') + (k === visiting ? ' visit' : '')} style={{ left: pos.x, top: pos.y, zIndex: Math.round(pos.y), '--tint': TINT[p.kind] || '#e8d9c6', '--d': k * 70 + 'ms' }}>
+              <div key={k} className={'pm-tile' + (p.soon ? ' soon' : '') + (poke === k ? ' poked' : '') + (k === visiting ? ' visit' : '')} style={{ left: pos.x, top: pos.y, zIndex: Math.round(pos.y), '--tint': TINT[p.kind] || '#e8d9c6', '--d': k * 70 + 'ms' }}
+                onPointerEnter={() => setPeek(k)} onPointerLeave={() => setPeek((q) => (q === k ? -1 : q))}
+                onFocus={() => setPeek(k)} onBlur={() => setPeek((q) => (q === k ? -1 : q))}>
                 <svg className="pm-floor" viewBox={`0 0 ${TW} ${TH}`} aria-hidden="true"><path d={`M2 ${TH / 2} L${TW / 2} 2 L${TW - 2} ${TH / 2} L${TW / 2} ${TH - 2} Z`} /></svg>
                 <p className="pm-label" aria-hidden="true"><small>{p.soon ? 'coming soon!' : KIND_LABEL[p.kind]}</small>{p.soon ? '???' : p.title}</p>
                 <button type="button" className="pm-hit" aria-label={p.soon ? 'a project coming soon' : 'open ' + p.title} aria-haspopup={p.soon ? undefined : 'dialog'}
@@ -161,10 +171,12 @@ export default function Projects() {
                     <em className="pm-next"><span className="on-keys">press enter ✿</span><span className="on-pad">tap here ✿</span></em>
                   </div>
                 ) : (
-                  <div className={'pm-bub' + (k === visiting && arrived ? ' step' : '')} role="tooltip" onClick={k === visiting && arrived ? () => next(k) : undefined}>
+                  <div className={'pm-bub' + (p.widget ? ' peek' : '') + (k === visiting && arrived ? ' step' : '')} role="tooltip" onClick={k === visiting && arrived ? () => next(k) : undefined}>
+                    {/* a design piece plays itself here, only while its bubble is showing */}
+                    {p.widget && WIDGETS[p.widget] && (peek === k || (k === visiting && arrived)) && (() => { const Wg = WIDGETS[p.widget]; return <span className="pm-peek"><Wg preview /></span>; })()}
                     <b>{p.title}</b>
                     <span>{p.line}</span>
-                    <ul>{p.tech.slice(0, 5).map((t) => <li key={t}>{t}</li>)}</ul>
+                    {!p.widget && <ul>{p.tech.slice(0, 5).map((t) => <li key={t}>{t}</li>)}</ul>}
                     {k === visiting && arrived && <em className="pm-next"><span className="on-keys">press enter to open ✿</span><span className="on-pad">tap here to open ✿</span></em>}
                   </div>
                 ))}
@@ -188,7 +200,7 @@ export default function Projects() {
         </div>
       </div>
       <p className="sr-only" aria-live="polite">{visiting >= 0 ? (PROJECTS[visiting].soon ? 'a project coming soon says: ' + SOON_LINES[chat[visiting]] : 'the cat is visiting ' + PROJECTS[visiting].title + '. press enter to open it.') : ''}</p>
-      {open == null && (
+      {open == null && show == null && (
         <div className="pm-pad" role="group" aria-label="walk the cat">
           {PAD.map(({ k: kk, d, label }) => (
             <button key={kk} type="button" className={'pm-pad-' + kk} aria-label={label}
@@ -202,6 +214,7 @@ export default function Projects() {
       )}
       <Spread list={READY} at={open} onMove={setOpen}
         onClose={() => { setOpen(null); opener.current?.focus({ preventScroll: true }); }} />
+      <DesignShowcase at={show} onClose={() => { setShow(null); opener.current?.focus({ preventScroll: true }); }} />
     </div>
   );
 }
